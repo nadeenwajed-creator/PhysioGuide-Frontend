@@ -5,7 +5,7 @@ import { dateKey } from '../utils/centerFormat.js';
 import room from '../../assets/images/center/center-treatment-room.webp';
 import gym from '../../assets/images/center/center-gym.webp';
 import reception from '../../assets/images/center/center-reception.webp';
-import manual from '../../assets/images/landing/physiotherapy-hero.webp';
+import manual from '../../assets/images/landing/physiotherapy-hero.jpeg';
 import sports from '../../assets/images/center/sports-rehabilitation.webp';
 import back from '../../assets/images/center/back-pain.webp';
 import knee from '../../assets/images/center/knee-rehabilitation.webp';

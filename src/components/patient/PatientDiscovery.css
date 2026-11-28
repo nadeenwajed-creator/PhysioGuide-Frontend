@@ -84,6 +84,7 @@
 
 .pd-grid {
   display: grid;
+  justify-items: center;
   grid-template-columns: repeat(3,minmax(0,1fr));
   gap: 16px;
 }
@@ -96,6 +97,7 @@
   display: flex;
   flex-direction: column;
   transition: border-color .15s,box-shadow .15s;
+  min-width: 100%;
 }
 
 .pd-card:hover,.pd-card:focus-within {
