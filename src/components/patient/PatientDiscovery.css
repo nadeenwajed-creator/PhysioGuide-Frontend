@@ -825,6 +825,10 @@
   width: 100%;
 }
 
+.pd-service-link > span {
+  white-space: wrap;
+}
+
 .pd-service-icon {
   display: grid;
   place-items: center;
