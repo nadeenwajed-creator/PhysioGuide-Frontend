@@ -7,6 +7,7 @@ import { useLanguage } from '../../context/LanguageContext.jsx';
 import ActionsMenu from '../../components/shared/ActionsMenu/ActionsMenu.jsx';
 import Avatar from '../../components/shared/Avatar/Avatar.jsx';
 import FilterSelect from '../../components/shared/FilterSelect/FilterSelect.jsx';
+import ResponsiveList from '../../components/shared/ResponsiveList/ResponsiveList.jsx';
 import SearchBar from '../../components/shared/SearchBar/SearchBar.jsx';
 import { ConfirmDialog, Feedback } from '../../components/center/CenterUI.jsx';
 import { callAdmin } from '../../services/crud/adminService.js';
@@ -133,84 +134,102 @@ function AdminPatients() {
         </div>
 
         <QueryState state={state} empty={!data?.items?.length}>
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>{t('admin.patients.patient')}</th>
-                <th>{t('admin.patients.age')}</th>
-                <th>{t('admin.patients.city')}</th>
-                <th>{t('admin.patients.appointments')}</th>
-                <th>{t('admin.patients.lastVisit')}</th>
-                <th>{t('center.status')}</th>
-                <th>{t('center.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data?.items?.map((patient) => (
-                <tr key={patient.id}>
-                  <td>
-                    <div className="admin-table__person">
-                      <Avatar
-                        src={patient.imageUrl}
-                        name={patient.name}
-                        email={patient.email}
-                        seed={patient.id}
-                        gender={patient.gender}
-                        size="sm"
-                      />
-                      <div className="admin-table__primary">
-                        <strong>{patient.name}</strong>
-                        <span>{patient.email}</span>
-                      </div>
-                    </div>
-                  </td>
-                  <td>{patient.age ?? '—'}</td>
-                  <td>{patient.city || '—'}</td>
-                  <td>{patient.appointments}</td>
-                  <td>{patient.lastVisit ? formatDate(patient.lastVisit, language) : '—'}</td>
-                  <td>
-                    <select
-                      className={`admin-badge admin-badge--${patient.status}`}
-                      value={patient.status}
-                      aria-label={t('center.status')}
-                      disabled={savingId === patient.id}
-                      onChange={(e) => changeStatus(patient.id, e.target.value)}
-                    >
-                      {patientStatuses.map((status) => (
-                        <option key={status} value={status}>
-                          {t(`admin.status.${status}`)}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <ActionsMenu
-                      portal
-                      compact
-                      items={[
-                        {
-                          label: t('admin.actions.view'),
-                          icon: faEye,
-                          onClick: () => setViewTarget(patient),
-                        },
-                        {
-                          label: t('admin.actions.edit'),
-                          icon: faPen,
-                          onClick: () => setEditId(patient.id),
-                        },
-                        {
-                          label: t('admin.actions.delete'),
-                          icon: faTrashCan,
-                          variant: 'danger',
-                          onClick: () => setDeleteTarget(patient),
-                        },
-                      ]}
+          <ResponsiveList
+            rows={data?.items ?? []}
+            columns={[
+              {
+                key: 'patient',
+                label: t('admin.patients.patient'),
+                className: 'pg-list__identity',
+                cell: (patient) => (
+                  <div className="admin-table__person">
+                    <Avatar
+                      src={patient.imageUrl}
+                      name={patient.name}
+                      email={patient.email}
+                      seed={patient.id}
+                      gender={patient.gender}
+                      size="sm"
                     />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    <div className="admin-table__primary">
+                      <strong>{patient.name}</strong>
+                      <span>{patient.email}</span>
+                    </div>
+                  </div>
+                ),
+              },
+              {
+                key: 'age',
+                label: t('admin.patients.age'),
+                cell: (patient) => patient.age ?? '—',
+              },
+              {
+                key: 'city',
+                label: t('admin.patients.city'),
+                cell: (patient) => patient.city || '—',
+              },
+              {
+                key: 'appointments',
+                label: t('admin.patients.appointments'),
+                cell: (patient) => patient.appointments,
+              },
+              {
+                key: 'lastVisit',
+                label: t('admin.patients.lastVisit'),
+                cell: (patient) =>
+                  patient.lastVisit ? formatDate(patient.lastVisit, language) : '—',
+              },
+              {
+                key: 'status',
+                label: t('center.status'),
+                className: 'pg-list__status',
+                cell: (patient) => (
+                  <select
+                    className={`admin-badge admin-badge--${patient.status}`}
+                    value={patient.status}
+                    aria-label={t('center.status')}
+                    disabled={savingId === patient.id}
+                    onChange={(e) => changeStatus(patient.id, e.target.value)}
+                  >
+                    {patientStatuses.map((status) => (
+                      <option key={status} value={status}>
+                        {t(`admin.status.${status}`)}
+                      </option>
+                    ))}
+                  </select>
+                ),
+              },
+              {
+                key: 'actions',
+                label: t('center.actions'),
+                className: 'pg-list__actions',
+                cell: (patient) => (
+                  <ActionsMenu
+                    portal
+                    compact
+                    items={[
+                      {
+                        label: t('admin.actions.view'),
+                        icon: faEye,
+                        onClick: () => setViewTarget(patient),
+                      },
+                      {
+                        label: t('admin.actions.edit'),
+                        icon: faPen,
+                        onClick: () => setEditId(patient.id),
+                      },
+                      {
+                        label: t('admin.actions.delete'),
+                        icon: faTrashCan,
+                        variant: 'danger',
+                        onClick: () => setDeleteTarget(patient),
+                      },
+                    ]}
+                  />
+                ),
+              },
+            ]}
+          />
           <AdminPagination
             page={filters.page}
             pageSize={filters.pageSize}

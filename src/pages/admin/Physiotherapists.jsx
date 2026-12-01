@@ -10,6 +10,7 @@ import FilterSelect from '../../components/shared/FilterSelect/FilterSelect.jsx'
 import FormField from '../../components/shared/FormField/FormField.jsx';
 import Modal from '../../components/shared/Modal/Modal.jsx';
 import RatingStars from '../../components/shared/RatingStars/RatingStars.jsx';
+import ResponsiveList from '../../components/shared/ResponsiveList/ResponsiveList.jsx';
 import SearchBar from '../../components/shared/SearchBar/SearchBar.jsx';
 import { ConfirmDialog, Feedback } from '../../components/center/CenterUI.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
@@ -281,87 +282,101 @@ function AdminPhysiotherapists() {
         </div>
 
         <QueryState state={state} empty={!data?.items?.length}>
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>{t('admin.therapists.name')}</th>
-                <th>{t('admin.therapists.specialty')}</th>
-                <th>{t('admin.therapists.center')}</th>
-                <th>{t('admin.therapists.rating')}</th>
-                <th>{t('center.status')}</th>
-                <th>{t('center.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data?.items?.map((therapist) => (
-                <tr key={therapist.id}>
-                  <td>
-                    <div className="admin-table__person">
-                      <Avatar
-                        src={therapist.imageUrl}
-                        name={therapist.name}
-                        email={therapist.email}
-                        seed={therapist.id}
-                        size="sm"
-                      />
-                      <div className="admin-table__primary">
-                        <strong>{therapist.name}</strong>
-                        <span>{therapist.license || therapist.id}</span>
-                      </div>
-                    </div>
-                  </td>
-                  <td>{therapist.specialty || '—'}</td>
-                  <td>{therapist.center || '—'}</td>
-                  <td>
-                    <span className="admin-table__rating">
-                      <RatingStars rating={therapist.rating ?? 0} />
-                      {therapist.rating ?? '—'}
-                      {therapist.reviews ? ` (${therapist.reviews})` : ''}
-                    </span>
-                  </td>
-                  <td>
-                    <select
-                      className={`admin-badge admin-badge--${therapist.status}`}
-                      value={therapist.status}
-                      aria-label={t('center.status')}
-                      disabled={savingId === therapist.id}
-                      onChange={(e) => changeStatus(therapist.id, e.target.value)}
-                    >
-                      {therapistStatuses.map((status) => (
-                        <option key={status} value={status}>
-                          {t(`admin.status.${status}`)}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <ActionsMenu
-                      portal
-                      compact
-                      items={[
-                        {
-                          label: t('admin.actions.view'),
-                          icon: faEye,
-                          onClick: () => setViewTarget(therapist),
-                        },
-                        {
-                          label: t('admin.actions.edit'),
-                          icon: faPen,
-                          onClick: () => setEditId(therapist.id),
-                        },
-                        {
-                          label: t('admin.actions.delete'),
-                          icon: faTrashCan,
-                          variant: 'danger',
-                          onClick: () => setDeleteTarget(therapist),
-                        },
-                      ]}
+          <ResponsiveList
+            rows={data?.items ?? []}
+            columns={[
+              {
+                key: 'name',
+                label: t('admin.therapists.name'),
+                className: 'pg-list__identity',
+                cell: (therapist) => (
+                  <div className="admin-table__person">
+                    <Avatar
+                      src={therapist.imageUrl}
+                      name={therapist.name}
+                      email={therapist.email}
+                      seed={therapist.id}
+                      size="sm"
                     />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    <div className="admin-table__primary">
+                      <strong>{therapist.name}</strong>
+                      <span>{therapist.license || therapist.id}</span>
+                    </div>
+                  </div>
+                ),
+              },
+              {
+                key: 'specialty',
+                label: t('admin.therapists.specialty'),
+                cell: (therapist) => therapist.specialty || '—',
+              },
+              {
+                key: 'center',
+                label: t('admin.therapists.center'),
+                cell: (therapist) => therapist.center || '—',
+              },
+              {
+                key: 'rating',
+                label: t('admin.therapists.rating'),
+                cell: (therapist) => (
+                  <span className="admin-table__rating">
+                    <RatingStars rating={therapist.rating ?? 0} />
+                    {therapist.rating ?? '—'}
+                    {therapist.reviews ? ` (${therapist.reviews})` : ''}
+                  </span>
+                ),
+              },
+              {
+                key: 'status',
+                label: t('center.status'),
+                className: 'pg-list__status',
+                cell: (therapist) => (
+                  <select
+                    className={`admin-badge admin-badge--${therapist.status}`}
+                    value={therapist.status}
+                    aria-label={t('center.status')}
+                    disabled={savingId === therapist.id}
+                    onChange={(e) => changeStatus(therapist.id, e.target.value)}
+                  >
+                    {therapistStatuses.map((status) => (
+                      <option key={status} value={status}>
+                        {t(`admin.status.${status}`)}
+                      </option>
+                    ))}
+                  </select>
+                ),
+              },
+              {
+                key: 'actions',
+                label: t('center.actions'),
+                className: 'pg-list__actions',
+                cell: (therapist) => (
+                  <ActionsMenu
+                    portal
+                    compact
+                    items={[
+                      {
+                        label: t('admin.actions.view'),
+                        icon: faEye,
+                        onClick: () => setViewTarget(therapist),
+                      },
+                      {
+                        label: t('admin.actions.edit'),
+                        icon: faPen,
+                        onClick: () => setEditId(therapist.id),
+                      },
+                      {
+                        label: t('admin.actions.delete'),
+                        icon: faTrashCan,
+                        variant: 'danger',
+                        onClick: () => setDeleteTarget(therapist),
+                      },
+                    ]}
+                  />
+                ),
+              },
+            ]}
+          />
           <AdminPagination
             page={filters.page}
             pageSize={filters.pageSize}

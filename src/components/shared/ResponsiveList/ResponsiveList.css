@@ -1,0 +1,122 @@
+/* Record list: a table on wide layouts, cards when its container is narrow.
+   The container query lives on the list itself, so the same markup adapts to
+   the space it is given (a sidebar or a narrow window included). */
+
+.pg-list {
+  container: pg-list / inline-size;
+}
+
+.pg-list__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.pg-list__table th,
+.pg-list__table td {
+  padding: 14px 16px;
+  text-align: start;
+  border-block-start: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.pg-list__table thead th {
+  border-block-start: none;
+  background: var(--color-bg-light);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.pg-list__table tbody tr:first-child td {
+  border-block-start: none;
+}
+
+/* Narrow container: the same cards as the center patient list. */
+@container pg-list (max-width: 900px) {
+  .pg-list__table {
+    display: block;
+  }
+  .pg-list__table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .pg-list__table tbody {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .pg-list__table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+  }
+  .pg-list__table tbody td {
+    display: grid;
+    grid-template-columns: minmax(80px, 0.8fr) minmax(0, 1.2fr);
+    grid-column: 1 / -1;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+    align-items: baseline;
+  }
+  .pg-list__table tbody td::before {
+    content: attr(data-label);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+  .pg-list__table .pg-list__identity {
+    display: block;
+    padding-block-end: 8px;
+    border-block-end: 1px solid var(--color-border);
+  }
+  .pg-list__table .pg-list__identity::before {
+    content: none;
+  }
+  .pg-list__table .pg-list__status {
+    grid-column: 1;
+    display: flex;
+    align-items: center;
+    align-self: end;
+    min-block-size: 44px;
+  }
+  .pg-list__table .pg-list__status::before,
+  .pg-list__table .pg-list__actions::before {
+    content: none;
+  }
+  .pg-list__table .pg-list__actions {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    align-self: end;
+    gap: 8px;
+  }
+  .pg-list__table .pg-list__actions .admin-table__actions {
+    justify-content: end;
+    gap: 8px;
+  }
+}
+
+@container pg-list (max-width: 620px) {
+  .pg-list__table tbody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pg-list__table tbody tr {
+    padding: 12px;
+  }
+}
+
+@container pg-list (max-width: 340px) {
+  .pg-list__table tbody td {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

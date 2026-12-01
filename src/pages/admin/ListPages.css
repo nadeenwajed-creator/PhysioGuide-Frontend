@@ -6,6 +6,13 @@
   gap: 24px;
 }
 
+/* The filter row measures the width it is actually given, like the center
+   pages' panels, so a sidebar or a narrow window collapses it in time. */
+.admin-list-page,
+.admin-reviews {
+  container: admin-filters / inline-size;
+}
+
 .admin-list-page__header h1 {
   margin: 0;
   font-size: clamp(24px, 2.5vw, 32px);
@@ -27,11 +34,17 @@
   flex-wrap: wrap;
 }
 
+/* Same filter row as the center pages: the search field takes twice the width
+   of each select, then two columns, then one. */
 .admin-list-page__filters {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
   gap: 12px;
   align-items: center;
+}
+
+.admin-list-page__filters > * {
+  min-inline-size: 0;
 }
 
 /* Inside the table card the filter row sits above the table with the same
@@ -40,17 +53,29 @@
   margin-block-end: 20px;
 }
 
-/* Shared SearchBar grows to fill the row; the shared FilterSelect and the
-   date fields keep their intrinsic width (their components default to 100%). */
-.admin-list-page__filters .pg-search-bar {
-  flex: 1 1 260px;
+/* The date field fills its grid cell like the shared selects do. */
+.admin-list-page__filters .admin-date {
+  inline-size: 100%;
+  max-inline-size: 100%;
 }
 
-.admin-list-page__filters .pg-filter-select,
-.admin-list-page__filters .admin-date {
-  flex: 0 1 auto;
-  inline-size: auto;
-  max-inline-size: 100%;
+@container admin-filters (max-width: 820px) {
+  .admin-list-page__filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .admin-list-page__filters > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@container admin-filters (max-width: 460px) {
+  .admin-list-page__filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-list-page__filters > :first-child {
+    grid-column: auto;
+  }
 }
 
 /* Native date fields styled to sit beside the shared filter controls. */
@@ -324,6 +349,11 @@ select.admin-badge option {
   .admin-table th,
   .admin-table td {
     padding: 12px;
+  }
+
+  /* The record card keeps a little more room for the stacked cards. */
+  .admin-table-wrapper {
+    padding: 16px;
   }
 
   .admin-list-page__header--actions {

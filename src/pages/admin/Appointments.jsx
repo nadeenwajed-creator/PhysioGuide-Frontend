@@ -8,6 +8,7 @@ import Button from '../../components/shared/Button/Button.jsx';
 import FilterSelect from '../../components/shared/FilterSelect/FilterSelect.jsx';
 import FormField from '../../components/shared/FormField/FormField.jsx';
 import Modal from '../../components/shared/Modal/Modal.jsx';
+import ResponsiveList from '../../components/shared/ResponsiveList/ResponsiveList.jsx';
 import SearchBar from '../../components/shared/SearchBar/SearchBar.jsx';
 import StatusBadge from '../../components/shared/StatusBadge/StatusBadge.jsx';
 import { ConfirmDialog, Feedback } from '../../components/center/CenterUI.jsx';
@@ -314,73 +315,89 @@ function AdminAppointments() {
         </div>
 
         <QueryState state={state} empty={!data?.items?.length}>
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>{t('admin.appointments.id')}</th>
-                <th>{t('admin.appointments.patient')}</th>
-                <th>{t('admin.appointments.center')}</th>
-                <th>{t('admin.appointments.therapist')}</th>
-                <th>{t('admin.appointments.service')}</th>
-                <th>{t('admin.appointments.dateTime')}</th>
-                <th>{t('center.status')}</th>
-                <th>{t('center.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data?.items?.map((appointment) => (
-                <tr key={appointment.id}>
-                  <td>
-                    <strong>{appointment.id}</strong>
-                  </td>
-                  <td>
-                    <div className="admin-table__person">
-                      <Avatar
-                        src={appointment.patientImage}
-                        name={appointment.patient}
-                        seed={appointment.patientId}
-                        size="sm"
-                      />
-                      <div className="admin-table__primary">
-                        <strong>{appointment.patient || '—'}</strong>
-                      </div>
-                    </div>
-                  </td>
-                  <td>{appointment.center || '—'}</td>
-                  <td>{appointment.therapist || '—'}</td>
-                  <td>{appointment.service || '—'}</td>
-                  <td>{formatDateTime(appointment.datetime)}</td>
-                  <td>
-                    <StatusBadge status={appointment.status} />
-                  </td>
-                  <td>
-                    <ActionsMenu
-                      portal
-                      compact
-                      items={[
-                        {
-                          label: t('admin.actions.view'),
-                          icon: faEye,
-                          onClick: () => setViewTarget(appointment),
-                        },
-                        {
-                          label: t('admin.actions.edit'),
-                          icon: faPen,
-                          onClick: () => setEditTarget(appointment),
-                        },
-                        {
-                          label: t('admin.actions.delete'),
-                          icon: faTrashCan,
-                          variant: 'danger',
-                          onClick: () => setDeleteTarget(appointment),
-                        },
-                      ]}
+          <ResponsiveList
+            rows={data?.items ?? []}
+            columns={[
+              {
+                key: 'id',
+                label: t('admin.appointments.id'),
+                className: 'pg-list__identity',
+                cell: (appointment) => <strong>{appointment.id}</strong>,
+              },
+              {
+                key: 'patient',
+                label: t('admin.appointments.patient'),
+                cell: (appointment) => (
+                  <div className="admin-table__person">
+                    <Avatar
+                      src={appointment.patientImage}
+                      name={appointment.patient}
+                      seed={appointment.patientId}
+                      size="sm"
                     />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    <div className="admin-table__primary">
+                      <strong>{appointment.patient || '—'}</strong>
+                    </div>
+                  </div>
+                ),
+              },
+              {
+                key: 'center',
+                label: t('admin.appointments.center'),
+                cell: (appointment) => appointment.center || '—',
+              },
+              {
+                key: 'therapist',
+                label: t('admin.appointments.therapist'),
+                cell: (appointment) => appointment.therapist || '—',
+              },
+              {
+                key: 'service',
+                label: t('admin.appointments.service'),
+                cell: (appointment) => appointment.service || '—',
+              },
+              {
+                key: 'dateTime',
+                label: t('admin.appointments.dateTime'),
+                cell: (appointment) => formatDateTime(appointment.datetime),
+              },
+              {
+                key: 'status',
+                label: t('center.status'),
+                className: 'pg-list__status',
+                cell: (appointment) => <StatusBadge status={appointment.status} />,
+              },
+              {
+                key: 'actions',
+                label: t('center.actions'),
+                className: 'pg-list__actions',
+                cell: (appointment) => (
+                  <ActionsMenu
+                    portal
+                    compact
+                    items={[
+                      {
+                        label: t('admin.actions.view'),
+                        icon: faEye,
+                        onClick: () => setViewTarget(appointment),
+                      },
+                      {
+                        label: t('admin.actions.edit'),
+                        icon: faPen,
+                        onClick: () => setEditTarget(appointment),
+                      },
+                      {
+                        label: t('admin.actions.delete'),
+                        icon: faTrashCan,
+                        variant: 'danger',
+                        onClick: () => setDeleteTarget(appointment),
+                      },
+                    ]}
+                  />
+                ),
+              },
+            ]}
+          />
           <AdminPagination
             page={filters.page}
             pageSize={filters.pageSize}

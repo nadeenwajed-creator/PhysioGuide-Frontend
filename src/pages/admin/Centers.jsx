@@ -8,6 +8,7 @@ import { useLanguage } from '../../context/LanguageContext.jsx';
 import ActionsMenu from '../../components/shared/ActionsMenu/ActionsMenu.jsx';
 import Button from '../../components/shared/Button/Button.jsx';
 import FilterSelect from '../../components/shared/FilterSelect/FilterSelect.jsx';
+import ResponsiveList from '../../components/shared/ResponsiveList/ResponsiveList.jsx';
 import SearchBar from '../../components/shared/SearchBar/SearchBar.jsx';
 import StatusBadge from '../../components/shared/StatusBadge/StatusBadge.jsx';
 import { ConfirmDialog, Feedback } from '../../components/center/CenterUI.jsx';
@@ -123,72 +124,81 @@ function AdminCenters() {
         </div>
 
         <QueryState state={state} empty={!state.data?.items?.length}>
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>{t('admin.centers.nameId')}</th>
-                <th>{t('admin.centers.location')}</th>
-                <th>{t('admin.centers.activeTherapists')}</th>
-                <th>{t('center.status')}</th>
-                <th>{t('center.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data?.items?.map((center) => (
-                <tr key={center.id}>
-                  <td>
-                    <div className="admin-table__person">
-                      <CenterThumb src={center.imageUrl} />
-                      <div className="admin-table__primary">
-                        <strong>{center.name}</strong>
-                        <span>{center.id}</span>
-                      </div>
+          <ResponsiveList
+            rows={data?.items ?? []}
+            columns={[
+              {
+                key: 'nameId',
+                label: t('admin.centers.nameId'),
+                className: 'pg-list__identity',
+                cell: (center) => (
+                  <div className="admin-table__person">
+                    <CenterThumb src={center.imageUrl} />
+                    <div className="admin-table__primary">
+                      <strong>{center.name}</strong>
+                      <span>{center.id}</span>
                     </div>
-                  </td>
-                  <td>{center.location}</td>
-                  <td>{center.therapists}</td>
-                  <td>
-                    <StatusBadge status={center.status} />
-                  </td>
-                  <td>
-                    <div className="admin-table__actions">
-                      {/* Same control as the center patient list: a small
-                          outline button that opens the record. */}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => navigate(`/admin/centers/${center.id}`)}
-                      >
-                        {t('center.view')}
-                      </Button>
-                      <ActionsMenu
-                        portal
-                        compact
-                        items={[
-                          {
-                            label: t('admin.actions.view'),
-                            icon: faEye,
-                            onClick: () => navigate(`/admin/centers/${center.id}`),
-                          },
-                          {
-                            label: t('admin.actions.edit'),
-                            icon: faPen,
-                            onClick: () => setEditId(center.id),
-                          },
-                          {
-                            label: t('admin.actions.delete'),
-                            icon: faTrashCan,
-                            variant: 'danger',
-                            onClick: () => setDeleteTarget(center),
-                          },
-                        ]}
-                      />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                ),
+              },
+              {
+                key: 'location',
+                label: t('admin.centers.location'),
+                cell: (center) => center.location,
+              },
+              {
+                key: 'therapists',
+                label: t('admin.centers.activeTherapists'),
+                cell: (center) => center.therapists,
+              },
+              {
+                key: 'status',
+                label: t('center.status'),
+                className: 'pg-list__status',
+                cell: (center) => <StatusBadge status={center.status} />,
+              },
+              {
+                key: 'actions',
+                label: t('center.actions'),
+                className: 'pg-list__actions',
+                cell: (center) => (
+                  <div className="admin-table__actions">
+                    {/* Same control as the center patient list: a small
+                        outline button that opens the record. */}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigate(`/admin/centers/${center.id}`)}
+                    >
+                      {t('center.view')}
+                    </Button>
+                    <ActionsMenu
+                      portal
+                      compact
+                      items={[
+                        {
+                          label: t('admin.actions.view'),
+                          icon: faEye,
+                          onClick: () => navigate(`/admin/centers/${center.id}`),
+                        },
+                        {
+                          label: t('admin.actions.edit'),
+                          icon: faPen,
+                          onClick: () => setEditId(center.id),
+                        },
+                        {
+                          label: t('admin.actions.delete'),
+                          icon: faTrashCan,
+                          variant: 'danger',
+                          onClick: () => setDeleteTarget(center),
+                        },
+                      ]}
+                    />
+                  </div>
+                ),
+              },
+            ]}
+          />
           <AdminPagination
             page={filters.page}
             pageSize={filters.pageSize}
