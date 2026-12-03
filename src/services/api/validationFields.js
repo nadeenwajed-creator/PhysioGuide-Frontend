@@ -32,6 +32,7 @@ const aliases = {
   date: 'date',
   time: 'time',
   centerid: 'centerId',
+  patientid: 'patientId',
   therapistid: 'therapistId',
   serviceid: 'serviceId',
 

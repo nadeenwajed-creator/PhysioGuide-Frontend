@@ -452,8 +452,11 @@ export const adminOperations = {
         centerId: values?.centerId,
         therapistId: values?.therapistId,
         serviceId: values?.serviceId,
-        date: values?.date,
-        time: values?.time,
+        // The API books from one start timestamp and takes the end from the
+        // service duration, so the date and time fields are folded into it.
+        startDateTime: values?.date && values?.time
+          ? `${values.date}T${values.time}`
+          : null,
       },
     }),
     response: resolved((body) => map.toAdminAppointment(body)),
@@ -1213,16 +1216,23 @@ function mapSentMessage(body, actor) {
   });
 }
 
-// Operations the API contract does not expose yet. They fail loudly rather
-// than silently succeeding so the interface can show its unavailable state.
-const notImplemented = () => {
-  throw new ServiceError('unavailable');
+// Creates or moves an appointment managed from the center workspace.
+centerOperations.saveAppointment = {
+  request: (_actor, values, id) => ({
+    method: id ? 'PUT' : 'POST',
+    path: id
+      ? `${CENTER_WORKSPACE}/appointments/${encodeURIComponent(id)}`
+      : `${CENTER_WORKSPACE}/appointments`,
+    data: {
+      patientId: values?.patientId,
+      therapistId: values?.therapistId,
+      serviceId: values?.serviceId,
+      date: values?.date,
+      time: values?.time,
+      note: values?.note,
+    },
+  }),
+  response: (body) => body ?? {},
 };
-
-for (const operation of [
-  'saveAppointment',
-]) {
-  centerOperations[operation] = { execute: notImplemented };
-}
 
 export const transportOptions = {};
