@@ -137,6 +137,37 @@ function RecordForm({
     value: item.id,
     label: name(item.name)
   }))];
+
+  // The appointment service select follows the chosen therapist: only the
+  // services that therapist is assigned to are offered. A therapist with no
+  // service mapping shows an empty list instead of every service; with no
+  // therapist chosen the centre's full active list stays available.
+  const allTherapists = data.therapists || [];
+  const availableTherapists = allTherapists.filter((item) => item.availability === 'available');
+  const selectedTherapist = allTherapists.find(
+    (item) => String(item.id) === String(values.therapistId)
+  );
+  const offeredServiceIds = (selectedTherapist?.serviceIds || []).map(String);
+  const activeServices = (data.services || []).filter((item) => item.status === 'active');
+  const offeredServices = selectedTherapist
+    ? (offeredServiceIds.length
+        ? activeServices.filter((service) => offeredServiceIds.includes(String(service.id)))
+        : [])
+    : activeServices;
+
+  // Picking another therapist drops a service they do not provide.
+  const changeTherapist = (value) => {
+    const therapist = allTherapists.find((item) => String(item.id) === String(value));
+    const offered = (therapist?.serviceIds || []).map(String);
+    setValues((current) => ({
+      ...current,
+      therapistId: value,
+      serviceId:
+        value === '' || (offered.length && offered.includes(String(current.serviceId)))
+          ? current.serviceId
+          : '',
+    }));
+  };
   // Validates and saves the record, reporting field errors inline.
   async function submit(event) {
     event.preventDefault();
@@ -176,8 +207,8 @@ function RecordForm({
       <div className="center-form-grid">
         {kind === 'appointment' ? <>
           {select('patientId', choices(data.patients.filter(item => item.status === 'active')))}
-          {select('therapistId', choices(data.therapists.filter(item => item.availability === 'available')))}
-          {select('serviceId', choices(data.services.filter(item => item.status === 'active')))}
+          {select('therapistId', choices(availableTherapists), changeTherapist)}
+          {select('serviceId', choices(offeredServices))}
           {field('date', {
             type: 'date',
             required: true

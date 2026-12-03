@@ -311,14 +311,17 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
 
   // The service select follows the chosen therapist: only the services that
   // therapist provides at that centre are listed. A therapist with no service
-  // mapping keeps the centre's full list instead of an empty dropdown.
+  // mapping shows an empty list; with no therapist chosen the centre's full
+  // list stays available.
   const centerServices = (options?.services || []).filter(
     (service) => !form.centerId || service.centerId === form.centerId
   );
   const selectedTherapist = allTherapists.find((item) => item.id === form.therapistId);
   const offeredServices = selectedTherapist?.serviceIds ?? [];
-  const services = offeredServices.length
-    ? centerServices.filter((service) => offeredServices.includes(service.id))
+  const services = selectedTherapist
+    ? (offeredServices.length
+        ? centerServices.filter((service) => offeredServices.includes(service.id))
+        : [])
     : centerServices;
 
   // Picking another therapist drops a service they do not provide.
@@ -328,7 +331,10 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
     setDraft({
       ...form,
       therapistId: value,
-      serviceId: !offered.length || offered.includes(form.serviceId) ? form.serviceId : '',
+      serviceId:
+        value === '' || (offered.length && offered.includes(form.serviceId))
+          ? form.serviceId
+          : '',
     });
   };
   // Select options with the empty choice in front.
