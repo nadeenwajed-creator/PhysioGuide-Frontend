@@ -1,7 +1,9 @@
-export function createRemainingOperations({ requireCenter, fail }) {
+export function createRemainingOperations({ requireActor, fail }) {
   return {
+    // Center and therapist accounts both change their own password; the demo
+    // has no password store, so neither role can complete it here.
     async changeCenterPassword(actor) {
-      requireCenter(actor);
+      requireActor(actor);
       fail('passwordUnavailable');
     },
   };

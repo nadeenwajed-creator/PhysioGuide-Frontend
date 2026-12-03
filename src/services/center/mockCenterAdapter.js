@@ -102,7 +102,7 @@ export function createMockCenterAdapter(seed, { store, now = () => new Date(), r
     committed = structuredClone(state);
   }
   return {
-    ...createRemainingOperations({ requireCenter, fail }),
+    ...createRemainingOperations({ requireActor, fail }),
     ...createMessagingOperations({ getState: () => state, refresh: refreshState, emit, fail, now }),
     mode: 'mock',
     // Subscribes to workspace changes.
