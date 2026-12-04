@@ -789,6 +789,8 @@ export function toAdminPhysiotherapist(item) {
     license: label(item?.license ?? item?.licenseId, id),
     name: label(item?.name ?? item?.fullName ?? item?.therapistName),
     imageUrl: label(item?.imageUrl ?? item?.profileImageUrl),
+    // The list query reads the account's email beside the therapist's name.
+    email: label(item?.email ?? item?.emailAddress),
     specialty: label(item?.specialty ?? item?.specialization),
     center: label(item?.center ?? item?.centerName),
     rating: item?.rating == null || item?.rating === '' ? null : num(item.rating),

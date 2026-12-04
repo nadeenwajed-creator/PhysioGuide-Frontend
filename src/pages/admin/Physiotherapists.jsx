@@ -300,6 +300,7 @@ function AdminPhysiotherapists() {
                     />
                     <div className="admin-table__primary">
                       <strong>{therapist.name}</strong>
+                      <span>{therapist.email || '—'}</span>
                       <span>{therapist.license || therapist.id}</span>
                     </div>
                   </div>
