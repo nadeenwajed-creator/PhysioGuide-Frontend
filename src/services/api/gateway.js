@@ -211,10 +211,15 @@ export function createGateway({
 // validation bodies carry field keys, everything else carries a stable `code`.
 function toServiceError(status, body, headers) {
   const fields = mapFieldErrors(body);
+  // Business refusals may carry values (a count of blocking records) that the
+  // message needs to state the exact reason.
+  const details = body?.errors && typeof body.errors === 'object' && !Array.isArray(body.errors)
+    ? body.errors
+    : null;
   const fallback = statusCodes[status] || 'server';
   const code = status === 400 || status === 409 ? (uiErrorCode(body, fallback) || fallback) : uiErrorCode(body, fallback);
 
-  const error = new ServiceError(code, { status, fields });
+  const error = new ServiceError(code, { status, fields, details });
   if (status === 429) {
     const retryAfter = headers?.get?.('Retry-After');
     if (retryAfter) error.retryAfter = Number(retryAfter) || 0;

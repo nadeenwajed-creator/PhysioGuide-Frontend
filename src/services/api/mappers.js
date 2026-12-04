@@ -169,6 +169,16 @@ export function toDiscovery(centers) {
       ...center,
       dataSource: 'api',
       approvalStatus: 'approved',
+      // Service cards show the description in the interface language, so both
+      // stored versions travel together instead of only the English one.
+      services: (center.services || []).map((service) => ({
+        ...service,
+        name: bilingual(service.nameEnglish ?? service.name, service.nameArabic),
+        description: bilingual(
+          service.descriptionEnglish ?? service.description,
+          service.descriptionArabic
+        ),
+      })),
       therapists: (center.therapists || []).map((therapist) => ({
         ...therapist,
         name: bilingual(therapist.name, therapist.nameAr),
@@ -388,8 +398,13 @@ export function toCenterWorkspace(body, preferences) {
     })),
     services: (body?.services || []).map((item) => ({
       ...item,
-      name: bilingual(item.name),
-      description: bilingual(item.description),
+      name: bilingual(item.nameEnglish ?? item.name, item.nameArabic),
+      // The centre form keeps both languages, so the stored Arabic copy is
+      // reunited with the rendered one instead of being overwritten on save.
+      description: bilingual(
+        item.descriptionEnglish ?? item.description,
+        item.descriptionArabic
+      ),
       status: item.isActive === false ? 'inactive' : 'active',
       duration: Number(item.duration) || 0,
       price: Number(item.price) || 0,
@@ -455,6 +470,12 @@ export function toTherapistWorkspace(body, preferences, conversations, viewer) {
     }],
     services: (body?.services || []).map((item) => ({
       ...item,
+      // Both stored versions travel so the copy follows the interface language.
+      name: bilingual(item.nameEnglish ?? item.name, item.nameArabic),
+      description: bilingual(
+        item.descriptionEnglish ?? item.description,
+        item.descriptionArabic
+      ),
       duration: Number(item.duration) || 0,
       price: Number(item.price) || 0,
       status: item.isActive === false ? 'inactive' : 'active',

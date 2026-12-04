@@ -122,6 +122,10 @@ const codeAliases = {
   // admin record protection
   center_has_therapists: 'centerHasTherapists',
 
+  // centre records: the message names the reason the action was refused
+  serviceHasAppointments: 'serviceHasAppointments',
+  service_has_appointments: 'serviceHasAppointments',
+
   // Google sign-in states, each carrying its own guidance
   invalid_google_credentials: 'googleCredentials',
   invalid_registration_ticket: 'googleTicket',

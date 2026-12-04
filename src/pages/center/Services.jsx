@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faPen, faClock } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faPen, faClock, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import Button from '../../components/shared/Button/Button.jsx';
+import ActionsMenu from '../../components/shared/ActionsMenu/ActionsMenu.jsx';
 import SearchBar from '../../components/shared/SearchBar/SearchBar.jsx';
 import FilterSelect from '../../components/shared/FilterSelect/FilterSelect.jsx';
 import {
@@ -9,18 +10,21 @@ import {
   Pager,
   RecordImage,
   EmptyState,
+  ConfirmDialog,
 } from '../../components/center/CenterUI.jsx';
 import RecordForm from '../../components/center/RecordForm.jsx';
 import usePagination from '../../components/center/usePagination.js';
 import useCenter from '../../components/center/useCenter.js';
 import { includesQuery, money } from '../../utils/centerFormat.js';
+import { deleteCenterService } from '../../services/crud/serviceService.js';
 import '../../components/center/remaining/RemainingUI.css';
 import './Services.css';
 function Services() {
-  const { data, tr, name, language } = useCenter();
+  const { data, actor, tr, name, language, notify } = useCenter();
   const [query, setQuery] = useState('');
   const [duration, setDuration] = useState('all');
   const [form, setForm] = useState(null);
+  const [removing, setRemoving] = useState(null);
   const matches = data.services.filter(
     (item) =>
       includesQuery(query, name(item.name), name(item.description)) &&
@@ -91,14 +95,25 @@ function Services() {
                   count: service.duration,
                 })}
               </span>
-              <Button
-                variant="outline"
-                size="sm"
-                icon={faPen}
-                onClick={() => setForm(service)}
-              >
-                {tr('edit.service')}
-              </Button>
+              <div className="center-services__card-actions">
+                {/* "⋯" menu with the card's actions, as on the other lists. */}
+                <ActionsMenu
+                  ariaLabel={`${tr('actions')}: ${name(service.name)}`}
+                  items={[
+                    {
+                      label: tr('edit.service'),
+                      icon: faPen,
+                      onClick: () => setForm(service),
+                    },
+                    {
+                      label: tr('delete.service'),
+                      icon: faTrashCan,
+                      variant: 'danger',
+                      onClick: () => setRemoving(service),
+                    },
+                  ]}
+                />
+              </div>
             </div>
           </article>
         ))}
@@ -111,6 +126,20 @@ function Services() {
         pageSize={pageSize}
         onPageSizeChange={setPageSize}
       />
+      {removing && (
+        <ConfirmDialog
+          danger
+          title={tr('deleteServiceTitle', { name: name(removing.name) })}
+          description={tr('deleteServiceBody')}
+          onClose={() => setRemoving(null)}
+          onConfirm={async () => {
+            // Open appointments refuse the delete, so the dialog stays open
+            // with the reason and the service is kept.
+            await deleteCenterService(actor, removing.id);
+            notify(tr('deleted'));
+          }}
+        />
+      )}
       {form && (
         <RecordForm
           kind="service"

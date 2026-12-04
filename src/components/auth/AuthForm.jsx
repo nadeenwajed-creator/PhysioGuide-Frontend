@@ -46,6 +46,21 @@ import {
 } from '../../utils/authValidation.js';
 import './AuthForm.css';
 
+// Theme applied to the document right now. GIS draws its button in an iframe
+// that CSS cannot reach, so the theme has to be chosen when it is rendered.
+function currentTheme() {
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+}
+
+// GIS button options for a theme: `filled_black` is Google's dark button.
+function googleButtonOptions(theme) {
+  return {
+    theme: theme === 'dark' ? 'filled_black' : 'outline',
+    size: 'large',
+    text: 'continue_with',
+  };
+}
+
 const operations = {
   patient: {
     login: loginPatient,
@@ -232,11 +247,10 @@ function AuthForm({ role, mode }) {
         });
         // A restart replaces any previously rendered button.
         googleButtonRef.current.innerHTML = '';
-        google.accounts.id.renderButton(googleButtonRef.current, {
-          theme: 'outline',
-          size: 'large',
-          text: 'continue_with',
-        });
+        google.accounts.id.renderButton(
+          googleButtonRef.current,
+          googleButtonOptions(currentTheme())
+        );
         setGoogleFailed(false);
       } catch {
         // Script blocked, offline, or API unreachable: keep the form usable
@@ -257,6 +271,30 @@ function AuthForm({ role, mode }) {
     };
     // authMode is a module constant (API vs demo) and never changes.
   }, [role, googleFlowRestart]);
+
+  // A rendered Google button lives in an iframe that cannot be restyled, so the
+  // document's theme attribute is watched and the button redrawn with the
+  // matching GIS theme. The challenge and its nonce stay untouched.
+  useEffect(() => {
+    function redrawGoogleButton() {
+      const container = googleButtonRef.current;
+      const google = globalThis.google;
+      if (!container?.childElementCount || !google?.accounts?.id) return;
+      container.innerHTML = '';
+      google.accounts.id.renderButton(
+        container,
+        googleButtonOptions(currentTheme())
+      );
+    }
+
+    const observer = new MutationObserver(redrawGoogleButton);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
+    return () => observer.disconnect();
+  }, []);
 
   // Keep the credential callback bound to the latest render's state.
   useEffect(() => {

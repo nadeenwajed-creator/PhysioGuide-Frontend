@@ -79,6 +79,13 @@
   gap: 8px;
 }
 
+.center-services__card-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
 .center-services__duration {
   display: inline-flex;
   align-items: center;

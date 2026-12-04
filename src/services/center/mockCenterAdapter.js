@@ -22,10 +22,11 @@ export function createMockCenterAdapter(seed, { store, now = () => new Date(), r
     listeners.forEach(listener => listener());
   };
   // Error with the code and the field errors the UI reads.
-  const fail = (code, fields = {}) => {
+  const fail = (code, fields = {}, details = null) => {
     const error = new Error(code);
     error.code = code;
     error.fields = fields;
+    error.details = details;
     throw error;
   };
   // Rejects actors that are not this center's account.
@@ -313,6 +314,26 @@ export function createMockCenterAdapter(seed, { store, now = () => new Date(), r
       }
       emit();
       return clone(record);
+    },
+    // Deletes a service once no open appointment still points at it.
+    async deleteService(actor, id) {
+      requireCenter(actor);
+      const service = find('services', id);
+      const related = state.appointments.filter(item => item.serviceId === service.id);
+      const open = related.filter(item => !['completed', 'cancelled'].includes(item.status));
+      if (open.length) fail('serviceHasAppointments', {}, { count: open.length });
+      const removed = new Set(related.map(item => item.id));
+      // Finished appointments go with the service, as the API does.
+      state.appointments = state.appointments.filter(item => !removed.has(item.id));
+      state.reviews = state.reviews.filter(review => !removed.has(review.appointmentId));
+      state.services = state.services.filter(item => item.id !== service.id);
+      for (const therapist of state.therapists) {
+        if (Array.isArray(therapist.serviceIds)) {
+          therapist.serviceIds = therapist.serviceIds.filter(serviceId => serviceId !== service.id);
+        }
+      }
+      emit();
+      return { id: service.id };
     },
     // Creates or updates an appointment of the center.
     async saveAppointment(actor, values, id) {

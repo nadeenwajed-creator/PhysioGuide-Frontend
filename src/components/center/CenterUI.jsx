@@ -32,8 +32,7 @@ export function Panel({
   title,
   action,
   children,
-  className = '',
-  viewAllLink = null
+  className = ''
 }) {
   return <section className={`center-panel ${className}`}>
     {(title || action) && <div className="center-panel__heading">
@@ -181,7 +180,15 @@ export function ConfirmDialog({
       await onConfirm(reasonLabel ? reason.trim() : undefined);
       onClose();
     } catch (failure) {
-      setError(t(`center.error.${failure.code || 'network'}`));
+      // The translation names the reason; values the API sent with it (a count
+      // of blocking records) make the message exact. A value the API did not
+      // send leaves its placeholder behind, so drop it to keep the sentence
+      // readable.
+      setError(t(`center.error.${failure.code || 'network'}`, failure?.details || {})
+        .replace(/\s*\(\{\w+\}\)/g, '')
+        .replace(/\s*\{\w+\}/g, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim());
     } finally {
       setBusy(false);
     }

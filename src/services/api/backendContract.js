@@ -1082,7 +1082,10 @@ export const centerOperations = {
         nameEnglish: values?.name,
         nameArabic: values?.nameAr || values?.name,
         descriptionEnglish: values?.description,
-        descriptionArabic: values?.descriptionAr || values?.description,
+        // The Arabic column holds Arabic only; an empty box leaves it blank so
+        // the Arabic interface falls back to the English text instead of
+        // showing a duplicated English sentence.
+        descriptionArabic: values?.descriptionAr || null,
         price: Number(values?.price) || 0,
         durationMinutes: Number(values?.duration) || 30,
         specialtyId,
@@ -1095,6 +1098,14 @@ export const centerOperations = {
         : await client.post(`${CENTER_WORKSPACE}/services`, { data: payload });
       return resolveAssets({ ...values, id: String(body?.id ?? id ?? ''), ...body });
     },
+  },
+
+  deleteService: {
+    request: (_actor, id) => ({
+      method: 'DELETE',
+      path: `${CENTER_WORKSPACE}/services/${encodeURIComponent(id)}`,
+    }),
+    response: resolved((body) => body),
   },
 
   saveTherapist: {

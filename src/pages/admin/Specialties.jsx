@@ -17,6 +17,13 @@ import useAdminQuery, { useDebouncedValue } from './useAdminQuery.js';
 import { QueryState } from './AdminUI.jsx';
 import './ListPages.css';
 
+// One specialty's name in the current language, falling back to the other.
+function specialtyName(row, language) {
+  return language === 'ar'
+    ? row.nameArabic || row.nameEnglish
+    : row.nameEnglish || row.nameArabic;
+}
+
 // One specialty's description in the current language, falling back to the other.
 function description(row, language) {
   return language === 'ar'
@@ -79,10 +86,7 @@ function AdminSpecialties() {
                       <FontAwesomeIcon icon={faTags} aria-hidden="true" />
                     </span>
                     <div className="admin-table__primary">
-                      <strong>
-                        {specialty.nameEnglish || specialty.nameArabic}
-                      </strong>
-                      <span>{specialty.nameArabic}</span>
+                      <strong>{specialtyName(specialty, language)}</strong>
                     </div>
                   </div>
                 ),
@@ -151,7 +155,7 @@ function AdminSpecialties() {
         <ConfirmDialog
           danger
           title={t("admin.specialties.deleteTitle", {
-            name: deleteTarget.nameEnglish || deleteTarget.nameArabic,
+            name: specialtyName(deleteTarget, language),
           })}
           description={t("admin.specialties.deleteBody")}
           onClose={() => setDeleteTarget(null)}
