@@ -107,8 +107,24 @@
 /* Keeps the compact brand header on mobile and tablets. */
 @media (max-width: 959px) {
   .auth-shell { display: flex; flex-direction: column; inline-size: min(640px, calc(100% - 24px)); margin-block: 4px 24px; border-radius: 18px; }
-  .auth-shell__back { inset-block-start: 12px; inset-inline-start: auto; inset-inline-end: 12px; inline-size: 44px; min-block-size: 44px; padding: 0; justify-content: center; background: transparent; color: var(--auth-brand-text); }
-  .auth-shell__back-label { display: none; }
+  /*old style: .auth-shell__back { inset-block-start: 12px; inset-inline-start: auto; inset-inline-end: 12px; inline-size: 44px; min-block-size: 44px; padding: 0; justify-content: center; background: transparent; color: var(--auth-brand-text); } */
+  .auth-shell__back {
+    inset-block-start: 12px;
+    inset-inline-start: auto;
+    inset-inline-end: 12px;
+
+    inline-size: auto;
+    max-inline-size: calc(100vw - 24px);
+    min-block-size: 44px;
+
+    padding: 8px 12px;
+    justify-content: center;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .auth-shell__back-label { white-space: nowrap; }
   .auth-shell__panel,
   .auth-shell:dir(rtl) .auth-shell__panel,
   .auth-shell--signup .auth-shell__panel,
