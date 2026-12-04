@@ -312,15 +312,7 @@ function RecordForm({
               rows: 3
             })}
           </>}
-          {!professionalOnly && <>{select('imageUrl', [{
-            value: '',
-            label: tr('noImage')
-          }, ...(kind === 'service' ? data.serviceImageOptions ?? [] : data.portraitOptions ?? []).map((value, index) => ({
-            value,
-            label: tr('sampleImage', {
-              count: index + 1
-            })
-          }))])}
+          {!professionalOnly && <>
           <label className="center-upload">
             {tr('uploadImage')}
             <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => setImageFile(event.target.files?.[0] || null)} />

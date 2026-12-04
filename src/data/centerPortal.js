@@ -173,8 +173,6 @@ export function createCenterPortalData(now = new Date()) {
       title: bilingual('Patient record added', 'أُضيف سجل مريض'),
       message: bilingual('A fictional patient record is ready to review.', 'سجل مريض تجريبي جاهز للمراجعة.'),
       isRead: false, createdAt: now.toISOString()
-    }],
-    portraitOptions: portraits,
-    serviceImageOptions: services.map(service => service.imageUrl)
+    }]
   };
 }

@@ -1,4 +1,4 @@
-// Avatar: the stored photo, otherwise a stable generated face chosen from the seed.
+// Avatar: the account photo, otherwise initials or the shared user icon.
 
 
 import { useState } from 'react';
@@ -6,19 +6,13 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faUser } from '@fortawesome/free-solid-svg-icons';
 
 import { useLanguage } from '../../../context/LanguageContext.jsx';
-import { personFace } from '../../../utils/personImage.js';
 
 import './Avatar.css';
 
-// Person photo, or the seeded face when there is none.
+// Person photo, or the initials/icon fallback when there is none.
 function Avatar({
   src,
   name = '',
-  email = '',
-  // Record id: keeps two people who share a name on different faces.
-  seed = '',
-  // When known, the portrait comes from the matching face folder.
-  gender = '',
   alt,
   size = 'md',
   status = 'none',
@@ -49,16 +43,10 @@ function Avatar({
     ? statusLabel ?? t(`avatar.${status}`)
     : undefined;
 
-  // People without a profile photo get a real portrait from the face pool, one
-  // nobody else on the page shares, so it stays stable between reloads; the
-  // initials stay as the last resort when even that image cannot be loaded.
-  const face = personFace(displayName, email, seed, gender);
+  // Only the account photo is rendered; without one (or when it fails to load)
+  // the avatar shows the person's initials, or the user icon when unnamed.
   const failed = imageState.failed;
-  const resolvedSrc = src && !failed.includes(src)
-    ? src
-    : !failed.includes(face)
-      ? face
-      : null;
+  const resolvedSrc = src && !failed.includes(src) ? src : null;
 
   const showImage = Boolean(resolvedSrc);
 

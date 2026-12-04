@@ -19,7 +19,6 @@ import { logout as signOut } from '../services/authService.js';
 import { callAdmin } from '../services/crud/adminService.js';
 import { markNotificationsRead } from '../services/crud/notificationService.js';
 import { startMessagingRealtime } from '../services/messagingRealtime.js';
-import { personFace } from '../utils/personImage.js';
 import { localized } from '../utils/centerFormat.js';
 import { ConfirmDialog } from '../components/center/CenterUI.jsx';
 import logo from '../../assets/logo/physioguide-icon.svg';
@@ -57,7 +56,7 @@ function AdminLayout() {
   const [logout, setLogout] = useState(false);
   // Name and photo as stored on the admin account. The session only carries
   // what was true at sign-in, so the settings record is what the header and
-  // sidebar show; the generated face is only the fallback for a missing photo.
+  // sidebar show; the avatar icon is only the fallback for a missing photo.
   const [account, setAccount] = useState({ name: '', imageUrl: '' });
   const updateAccount = useCallback(
     (patch) => setAccount((previous) => ({ ...previous, ...patch })),
@@ -86,9 +85,8 @@ function AdminLayout() {
   const displayName = account.name || session?.name || 'Admin';
   const user = {
     name: displayName,
-    // The uploaded photo wins; without one the shared face pool gives this
-    // admin a real portrait that matches the one used elsewhere.
-    avatar: account.imageUrl || personFace(displayName, session?.email),
+    // The uploaded photo wins; without one the avatar falls back to initials.
+    avatar: account.imageUrl || '',
   };
 
   const results = search.trim()
