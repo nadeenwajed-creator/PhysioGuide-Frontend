@@ -30,10 +30,10 @@ function ConversationContent({ conversation }) {
   const logRef = useRef(null);
   const follow = useRef(true);
   const patient = data.patients.find(
-    (person) => person.id === conversation.patientId
+    (person) => String(person.id) === String(conversation.patientId)
   );
   const therapist = data.therapists.find(
-    (person) => person.id === conversation.therapistId
+    (person) => String(person.id) === String(conversation.therapistId)
   );
   // A conversation can belong to someone the workspace lists do not carry yet
   // (a patient with no appointment, for instance), so the name and photo stored
@@ -47,14 +47,15 @@ function ConversationContent({ conversation }) {
         name: conversation.patientName,
         imageUrl: conversation.patientImage,
       };
-  // The signed-in participant: their account photo decorates the messages they
-  // sent, so a missing workspace row falls back to the stored participant.
+  // The signed-in participant decorates the messages they sent. The therapist
+  // workspace carries only the signed-in therapist, so that record stands in
+  // when a conversation does not name its therapist.
   const self = actor.role === 'patient'
-    ? patient || {
-        name: data.patientProfile?.name,
-        imageUrl: data.patientProfile?.imageUrl,
+    ? patient || data.patientProfile || {
+        name: conversation.patientName,
+        imageUrl: conversation.patientImage,
       }
-    : therapist || {
+    : therapist || data.therapists[0] || {
         name: conversation.therapistName,
         imageUrl: conversation.therapistImage,
       };
