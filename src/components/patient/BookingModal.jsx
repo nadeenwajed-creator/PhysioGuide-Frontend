@@ -25,8 +25,9 @@ function BookingForm({ state, initial, onClose, center }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const submitting = useRef(false);
-  // Offer available therapists who provide the selected service
-  const therapists = center.therapists.filter(p => p.availability === 'available' && (!values.serviceId || (p.serviceIds || []).includes(values.serviceId)));
+  // Offer every therapist who provides the selected service; the weekly
+  // schedule decides which days are bookable once a date is chosen
+  const therapists = center.therapists.filter(p => !values.serviceId || (p.serviceIds || []).includes(values.serviceId));
   const validService = center.services.some(s => s.id === values.serviceId);
   const validTherapist = therapists.some(p => p.id === values.therapistId);
   // Clear a selected time if another booking makes it unavailable

@@ -2,7 +2,7 @@
 
 import { usePatientLabels } from '../../components/patient/usePatientLabels.js';
 import { personImage } from '../../utils/personImage.js';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -22,6 +22,13 @@ import TimeRail from '../../components/patient/TimeRail.jsx';
 import usePatientAvailability from '../../components/patient/usePatientAvailability.js';
 import BookingModal from '../../components/patient/BookingModal.jsx';
 import '../../components/patient/PatientDiscovery.css';
+
+// The local calendar day `days` after an ISO date.
+function shiftDate(date, days) {
+  const next = new Date(`${date}T12:00:00`);
+  next.setDate(next.getDate() + days);
+  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+}
 
 // Therapist profile with the booking action.
 function Details({ state, center, person }) {
@@ -50,6 +57,21 @@ function Details({ state, center, person }) {
     serviceId,
     date
   }, center, reconcileTime);
+  // Open on the first day with free slots instead of a day that is closed or
+  // already over. The search stops at the first result, after two weeks, or
+  // as soon as the patient chooses a date themselves.
+  const searchingDate = useRef(true);
+  const dateSearches = useRef(0);
+  useEffect(() => {
+    if (!serviceId || loading || !searchingDate.current) return;
+    // A failed request must not walk through the whole calendar
+    if (availabilityError || slots.length || dateSearches.current >= 14) {
+      searchingDate.current = false;
+      return;
+    }
+    dateSearches.current += 1;
+    setDate(current => shiftDate(current, 1));
+  }, [serviceId, loading, slots, availabilityError]);
   const selectedTime = slots.includes(time) ? time : '';
   return <>
     <nav className="pd-breadcrumb" aria-label={t('centers')}>
@@ -158,6 +180,7 @@ function Details({ state, center, person }) {
         <AppointmentDates
           value={date}
           onChange={v => {
+            searchingDate.current = false;
             setDate(v);
             setTime('');
           }}
