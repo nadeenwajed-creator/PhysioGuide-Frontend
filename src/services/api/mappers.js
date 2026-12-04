@@ -788,6 +788,26 @@ export function toAdminPhysiotherapists(body) {
   };
 }
 
+// One row of the admin specialty catalogue.
+export function toAdminSpecialty(item) {
+  return {
+    id: String(item?.id ?? item?.specialtyId ?? ''),
+    nameEnglish: label(item?.nameEnglish),
+    nameArabic: label(item?.nameArabic),
+    descriptionEnglish: label(item?.descriptionEnglish),
+    descriptionArabic: label(item?.descriptionArabic),
+    isActive: item?.isActive !== false,
+    services: num(item?.services),
+    therapists: num(item?.therapists),
+  };
+}
+
+// Catalogue rows together with the total the page reports.
+export function toAdminSpecialties(body) {
+  const items = (Array.isArray(body) ? body : body?.items ?? []).map(toAdminSpecialty);
+  return { items, total: Number(body?.total ?? items.length) };
+}
+
 // One row of the admin appointments table.
 export function toAdminAppointment(item) {
   return {

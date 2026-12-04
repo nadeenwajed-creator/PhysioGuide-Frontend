@@ -534,3 +534,97 @@ export function CenterEditDialog({ id, onClose, onSaved }) {
     </EditDialog>
   );
 }
+
+// Create or edit a specialty in the catalogue.
+export function SpecialtyEditDialog({ specialty, onClose, onSaved }) {
+  const { t } = useLanguage();
+  const [draft, setDraft] = useState(null);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const form = draft ?? {
+    nameEnglish: specialty?.nameEnglish ?? '',
+    nameArabic: specialty?.nameArabic ?? '',
+    descriptionEnglish: specialty?.descriptionEnglish ?? '',
+    descriptionArabic: specialty?.descriptionArabic ?? '',
+    isActive: specialty?.isActive !== false,
+  };
+  // Updates one field of the specialty draft.
+  const set = (key, value) => setDraft({ ...form, [key]: value });
+
+  // Validates and saves the specialty, reporting errors inline.
+  async function submit(event) {
+    event.preventDefault();
+    if (!String(form.nameArabic || '').trim()) {
+      setError(t('admin.specialties.nameRequired'));
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      await callAdmin(specialty?.id ? 'updateAdminSpecialty' : 'createAdminSpecialty', {
+        ...(specialty?.id ? { id: specialty.id } : {}),
+        nameArabic: form.nameArabic,
+        nameEnglish: form.nameEnglish,
+        descriptionArabic: form.descriptionArabic,
+        descriptionEnglish: form.descriptionEnglish,
+        isActive: form.isActive,
+      });
+      onSaved();
+    } catch (failure) {
+      setError(errorText(t, failure));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <EditDialog
+      title={t(specialty ? 'admin.specialties.editTitle' : 'admin.specialties.newTitle')}
+      formId="specialty-form"
+      saving={saving}
+      error={error}
+      onClose={onClose}
+      onSubmit={submit}
+    >
+      <FormField
+        label={t('admin.specialties.nameEnglish')}
+        value={form.nameEnglish}
+        onChange={(value) => set('nameEnglish', value)}
+        disabled={saving}
+      />
+      <FormField
+        label={t('admin.specialties.nameArabic')}
+        required
+        dir="rtl"
+        value={form.nameArabic}
+        onChange={(value) => set('nameArabic', value)}
+        disabled={saving}
+      />
+      <FormField
+        label={t('admin.specialties.descriptionEnglish')}
+        as="textarea"
+        value={form.descriptionEnglish}
+        onChange={(value) => set('descriptionEnglish', value)}
+        disabled={saving}
+      />
+      <FormField
+        label={t('admin.specialties.descriptionArabic')}
+        as="textarea"
+        dir="rtl"
+        value={form.descriptionArabic}
+        onChange={(value) => set('descriptionArabic', value)}
+        disabled={saving}
+      />
+      <label className="admin-checkbox">
+        <input
+          type="checkbox"
+          checked={form.isActive}
+          disabled={saving}
+          onChange={(event) => set('isActive', event.target.checked)}
+        />
+        <span>{t('admin.specialties.active')}</span>
+      </label>
+    </EditDialog>
+  );
+}

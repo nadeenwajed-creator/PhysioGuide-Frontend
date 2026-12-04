@@ -8,6 +8,7 @@ import AdminCenters from '../pages/admin/Centers.jsx';
 import AdminCenterDetail from '../pages/admin/CenterDetail.jsx';
 import AdminPatients from '../pages/admin/Patients.jsx';
 import AdminPhysiotherapists from '../pages/admin/Physiotherapists.jsx';
+import AdminSpecialties from '../pages/admin/Specialties.jsx';
 import AdminAppointments from '../pages/admin/Appointments.jsx';
 import AdminReviews from '../pages/admin/Reviews.jsx';
 import AdminActivity from '../pages/admin/Activity.jsx';
@@ -32,6 +33,7 @@ const adminRoutes = (
         <Route path="centers/:id" element={<AdminCenterDetail />} />
         <Route path="patients" element={<AdminPatients />} />
         <Route path="physiotherapists" element={<AdminPhysiotherapists />} />
+        <Route path="specialties" element={<AdminSpecialties />} />
         <Route path="appointments" element={<AdminAppointments />} />
         <Route path="reviews" element={<AdminReviews />} />
         <Route path="activity" element={<AdminActivity />} />

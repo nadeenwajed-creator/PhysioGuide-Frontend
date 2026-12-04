@@ -68,6 +68,11 @@ const state = {
     { id: 'TH-7482', license: 'LIC-PH-7482', name: 'Dr. Lina Haddad', email: 'lina@example.com', specialty: 'Sports rehabilitation', centerId: 'CTR-4822', center: 'MotionCare Center', rating: 4.9, reviews: 124, status: 'active', serviceIds: ['SVC-1', 'SVC-4'] },
     { id: 'TH-7483', license: 'LIC-PH-7483', name: 'Dr. Karim Nasser', email: 'karim@example.com', specialty: 'Manual therapy', centerId: 'CTR-4821', center: 'Al Noor Rehabilitation', rating: 4.8, reviews: 98, status: 'suspended', serviceIds: ['SVC-2'] },
   ],
+  specialties: [
+    { id: 'SP-1', nameEnglish: 'Orthopedic', nameArabic: 'العظام', descriptionEnglish: 'Bones, joints and posture.', descriptionArabic: 'العظام والمفاصل والوضعية.', isActive: true, services: 2, therapists: 1 },
+    { id: 'SP-2', nameEnglish: 'Sports', nameArabic: 'الرياضة', descriptionEnglish: 'Training injuries and return to sport.', descriptionArabic: 'إصابات التدريب والعودة إلى الرياضة.', isActive: true, services: 1, therapists: 1 },
+    { id: 'SP-3', nameEnglish: 'Manual therapy', nameArabic: 'العلاج اليدوي', descriptionEnglish: 'Hands-on joint and soft-tissue care.', descriptionArabic: 'علاج يدوي للمفاصل والأنسجة الرخوة.', isActive: false, services: 1, therapists: 0 },
+  ],
   appointments: [
     { id: 'PO-4031', patient: 'Ahmed Al-Masri', patientId: 'PAT-1001', center: 'MotionCare Center', centerId: 'CTR-4822', therapist: 'Dr. Lina Haddad', service: 'Knee rehab', datetime: '2026-09-27T08:30', status: 'confirmed' },
     { id: 'PO-4032', patient: 'Layla Hassan', patientId: 'PAT-1002', center: 'Al Noor Rehabilitation', centerId: 'CTR-4821', therapist: 'Dr. Karim Nasser', service: 'Manual therapy', datetime: '2026-09-27T10:00', status: 'pending' },
@@ -170,6 +175,32 @@ function paginate(items, params = {}) {
     total: items.length,
     items: items.slice((page - 1) * pageSize, page * pageSize),
   };
+}
+
+// Validated specialty fields, mirroring the API's rules.
+function specialtyValues(values = {}) {
+  const nameArabic = String(values?.nameArabic ?? '').trim();
+  if (!nameArabic) throw new ServiceError('validation');
+  const text = (value) => String(value ?? '').trim();
+  return {
+    nameArabic,
+    nameEnglish: text(values?.nameEnglish),
+    descriptionArabic: text(values?.descriptionArabic),
+    descriptionEnglish: text(values?.descriptionEnglish),
+    isActive: values?.isActive !== false,
+  };
+}
+
+// Whether another row already uses one of these names.
+function specialtyNameTaken(rows, values, exceptId) {
+  const arabic = values.nameArabic.toLowerCase();
+  const english = values.nameEnglish.toLowerCase();
+  return rows.some(
+    (row) =>
+      row.id !== exceptId &&
+      (row.nameArabic.toLowerCase() === arabic ||
+        (english && row.nameEnglish?.toLowerCase() === english))
+  );
 }
 
 // Sorted list of the distinct non-empty values.
@@ -697,6 +728,59 @@ export const adminMockApi = {
     }
     review.isVisible = action === 'show';
     return { id, isVisible: review.isVisible, action };
+  },
+
+  // Demo specialty catalogue with the usage counts the page shows.
+  async getAdminSpecialties(actor, params = {}) {
+    await wait();
+    requireAdmin(actor);
+    const filtered = state.specialties.filter((row) =>
+      matches(row, params.search, [row.nameEnglish, row.nameArabic])
+    );
+    return { items: filtered.map((row) => ({ ...row })), total: filtered.length };
+  },
+
+  // Adds a demo specialty; the name pair must be unique like the API enforces.
+  async createAdminSpecialty(actor, values = {}) {
+    await wait();
+    requireAdmin(actor);
+    const row = specialtyValues(values);
+    if (specialtyNameTaken(state.specialties, row, null))
+      throw new ServiceError('duplicate_specialty');
+    const created = {
+      id: `SP-${state.specialties.length + 1}`,
+      ...row,
+      services: 0,
+      therapists: 0,
+    };
+    state.specialties.push(created);
+    return { ...created };
+  },
+
+  // Saves the editable fields of a demo specialty.
+  async updateAdminSpecialty(actor, values = {}) {
+    await wait();
+    requireAdmin(actor);
+    const specialty = state.specialties.find((item) => item.id === values.id);
+    if (!specialty) throw new ServiceError('notFound');
+    const row = specialtyValues(values);
+    if (specialtyNameTaken(state.specialties, row, specialty.id))
+      throw new ServiceError('duplicate_specialty');
+    Object.assign(specialty, row);
+    return { ...specialty };
+  },
+
+  // Removes a demo specialty that no service or therapist uses yet.
+  async deleteAdminSpecialty(actor, { id } = {}) {
+    await wait();
+    requireAdmin(actor);
+    const index = state.specialties.findIndex((item) => item.id === id);
+    if (index === -1) throw new ServiceError('notFound');
+    const specialty = state.specialties[index];
+    if ((specialty.services || 0) + (specialty.therapists || 0) > 0)
+      throw new ServiceError('specialtyInUse');
+    state.specialties.splice(index, 1);
+    return { id, deleted: true };
   },
 
   // Demo admin profile, password state and notification switches.

@@ -2,7 +2,7 @@
 
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { faHouse, faBuilding, faUsers, faUserDoctor, faCalendarDays, faStar, faGear } from '@fortawesome/free-solid-svg-icons';
+import { faHouse, faBuilding, faUsers, faUserDoctor, faCalendarDays, faStar, faGear, faTags } from '@fortawesome/free-solid-svg-icons';
 import Navbar from '../components/shared/Navbar/Navbar.jsx';
 import NotificationsDropdown from '../components/shared/NotificationsDropdown/NotificationsDropdown.jsx';
 import Sidebar from '../components/shared/Sidebar/Sidebar.jsx';
@@ -39,6 +39,7 @@ const adminNavigation = [
   ['centers', faBuilding],
   ['patients', faUsers],
   ['physiotherapists', faUserDoctor],
+  ['specialties', faTags],
   ['appointments', faCalendarDays],
   ['reviews', faStar],
   ['settings', faGear],

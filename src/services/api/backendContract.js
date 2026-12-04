@@ -401,6 +401,53 @@ export const adminOperations = {
     response: resolved((body) => ({ id: String(body?.id ?? ''), deleted: true })),
   },
 
+  getAdminSpecialties: {
+    request: (_actor, params) => ({
+      method: 'GET',
+      path: `${ADMIN}/specialties`,
+      query: { search: params?.search || undefined },
+    }),
+    response: resolved(map.toAdminSpecialties),
+  },
+
+  createAdminSpecialty: {
+    request: (_actor, values = {}) => ({
+      method: 'POST',
+      path: `${ADMIN}/specialties`,
+      data: {
+        nameArabic: values.nameArabic,
+        nameEnglish: values.nameEnglish,
+        descriptionArabic: values.descriptionArabic,
+        descriptionEnglish: values.descriptionEnglish,
+        isActive: values.isActive !== false,
+      },
+    }),
+    response: resolved((body) => map.toAdminSpecialty(body)),
+  },
+
+  updateAdminSpecialty: {
+    request: (_actor, values = {}) => ({
+      method: 'PUT',
+      path: `${ADMIN}/specialties/${encodeURIComponent(values.id)}`,
+      data: {
+        nameArabic: values.nameArabic,
+        nameEnglish: values.nameEnglish,
+        descriptionArabic: values.descriptionArabic,
+        descriptionEnglish: values.descriptionEnglish,
+        isActive: values.isActive !== false,
+      },
+    }),
+    response: resolved((body) => map.toAdminSpecialty(body)),
+  },
+
+  deleteAdminSpecialty: {
+    request: (_actor, { id } = {}) => ({
+      method: 'DELETE',
+      path: `${ADMIN}/specialties/${encodeURIComponent(id)}`,
+    }),
+    response: resolved((body) => ({ id: String(body?.id ?? ''), deleted: true })),
+  },
+
   addAdminPhysiotherapist: {
     request: (_actor, values) => ({
       method: 'POST',
