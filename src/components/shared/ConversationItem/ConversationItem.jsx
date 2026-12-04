@@ -113,12 +113,10 @@ function ConversationItem({
                     aria-hidden="true"
                   />
 
-                  {messageStatus !== 'sent' && (
-                    <FontAwesomeIcon
-                      icon={faCheck}
-                      aria-hidden="true"
-                    />
-                  )}
+                  <FontAwesomeIcon
+                    icon={faCheck}
+                    aria-hidden="true"
+                  />
                 </span>
 
                 <span className="pg-conversation-item__sr-only">

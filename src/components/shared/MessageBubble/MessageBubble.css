@@ -111,7 +111,8 @@
   line-height: 1;
 }
 
-.pg-message-bubble__status--delivered {
+/* Delivered and read differ by colour only: read is blue, delivered stays grey. */
+.pg-message-bubble__status--read {
   color: var(--color-info);
 }
 

@@ -210,7 +210,12 @@ function toMessage(message, conversation, viewer) {
     senderRole === 'patient' ? 'physiotherapist' : 'patient',
     senderRole === 'patient' ? conversation.therapistId : conversation.patientId
   );
-  const isRead = outgoing ? true : Boolean(message?.isRead);
+  // On the wire `isRead` is set by the recipient's mark-read call, so it is the
+  // delivery receipt of an outgoing message. The sender keeps their own
+  // messages marked read so they never land in the unread counter.
+  const seen = Boolean(message?.isRead);
+  const isRead = outgoing ? true : seen;
+  const senderKey = participantKey(senderRole, senderId);
   const attachment = message?.attachment || null;
 
   return {
@@ -224,10 +229,10 @@ function toMessage(message, conversation, viewer) {
     attachments: attachment ? [{ url: attachment, name: fileName(attachment) }] : [],
     sentAt: message?.sentAt,
     isRead,
-    readBy: isRead ? [recipient, participantKey(senderRole, senderId)] : [],
-    notificationReadBy: isRead ? [recipient, participantKey(senderRole, senderId)] : [],
+    readBy: seen ? [recipient, senderKey] : [],
+    notificationReadBy: seen ? [recipient, senderKey] : [],
     direction: outgoing ? 'outgoing' : 'incoming',
-    status: outgoing ? (isRead ? 'read' : 'sent') : 'received',
+    status: outgoing ? (seen ? 'read' : 'sent') : 'received',
   };
 }
 

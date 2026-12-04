@@ -40,12 +40,18 @@ function MessageBubble({
 
   const isOutgoing = message.direction === 'outgoing';
 
+  // Every outgoing message carries two ticks: blue once the other side has
+  // read it, grey until then.
+  const isSeen = message.status === 'read';
+
   const showStatus = isOutgoing &&
     ['sent', 'delivered', 'read'].includes(message.status);
 
-  const statusLabel = message.status === 'sent'
-    ? sentLabel ?? t('messageBubble.sent')
-    : message.status === 'read' ? readLabel ?? t('conversationItem.read') : deliveredLabel ?? t('messageBubble.delivered');
+  const statusLabel = isSeen
+    ? readLabel ?? t('conversationItem.read')
+    : message.status === 'delivered'
+      ? deliveredLabel ?? t('messageBubble.delivered')
+      : sentLabel ?? t('messageBubble.sent');
 
   const bubbleClasses = [
     'pg-message-bubble',
@@ -108,12 +114,10 @@ function MessageBubble({
                   aria-hidden="true"
                 />
 
-                {message.status !== 'sent' && (
-                  <FontAwesomeIcon
-                    icon={faCheck}
-                    aria-hidden="true"
-                  />
-                )}
+                <FontAwesomeIcon
+                  icon={faCheck}
+                  aria-hidden="true"
+                />
               </span>
 
               {statusLabel && (

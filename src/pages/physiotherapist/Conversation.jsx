@@ -35,8 +35,29 @@ function ConversationContent({ conversation }) {
   const therapist = data.therapists.find(
     (person) => person.id === conversation.therapistId
   );
-  const contact = actor.role === 'patient' ? therapist : patient;
-  const self = actor.role === 'patient' ? patient : therapist;
+  // A conversation can belong to someone the workspace lists do not carry yet
+  // (a patient with no appointment, for instance), so the name and photo stored
+  // on the conversation itself stand in for the missing participant.
+  const contact = actor.role === 'patient'
+    ? therapist || {
+        name: conversation.therapistName,
+        imageUrl: conversation.therapistImage,
+      }
+    : patient || {
+        name: conversation.patientName,
+        imageUrl: conversation.patientImage,
+      };
+  // The signed-in participant: their account photo decorates the messages they
+  // sent, so a missing workspace row falls back to the stored participant.
+  const self = actor.role === 'patient'
+    ? patient || {
+        name: data.patientProfile?.name,
+        imageUrl: data.patientProfile?.imageUrl,
+      }
+    : therapist || {
+        name: conversation.therapistName,
+        imageUrl: conversation.therapistImage,
+      };
   const unread = JSON.stringify(
     conversation.messages
       .filter((message) => !message.isRead)

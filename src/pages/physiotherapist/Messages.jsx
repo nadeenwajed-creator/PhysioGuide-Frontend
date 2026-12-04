@@ -33,14 +33,22 @@ export default function Messages() {
   );
   const conversations = list
     .map((conversation) => {
+      // A conversation can belong to someone the workspace lists do not carry
+      // yet, so its own name and photo fill in for the missing participant.
       const contact =
         actor.role === 'patient'
           ? data.therapists.find(
               (person) => person.id === conversation.therapistId
-            )
+            ) || {
+              name: conversation.therapistName,
+              imageUrl: conversation.therapistImage,
+            }
           : data.patients.find(
               (person) => person.id === conversation.patientId
-            );
+            ) || {
+              name: conversation.patientName,
+              imageUrl: conversation.patientImage,
+            };
       const last = conversation.messages.at(-1);
       return {
         id: conversation.id,
