@@ -455,7 +455,6 @@ export const adminOperations = {
       data: {
         fullName: values?.fullName,
         email: values?.email,
-        licenseId: values?.licenseId,
         specialtyId: values?.specialty,
         centerId: values?.centerId,
         password: values?.Password,

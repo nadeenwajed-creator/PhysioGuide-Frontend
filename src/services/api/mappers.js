@@ -392,6 +392,8 @@ export function toCenterWorkspace(body, preferences) {
       about: bilingual(item.about, item.bioAr),
       status: item.isActive === false ? 'inactive' : 'active',
       availability: item.availability === 'available' ? 'available' : 'unavailable',
+      //  A missing count must read as zero, never as NaN in the card.
+      completedSessions: Number(item.completedSessions) || 0,
       serviceIds: item.serviceIds || [],
       credentials: item.credentials || '',
       languages: item.languages || '',

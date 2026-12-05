@@ -549,10 +549,9 @@ export const adminMockApi = {
     requireAdmin(actor);
     const name = String(values?.fullName || '').trim();
     const email = String(values?.email || '').trim();
-    const license = String(values?.licenseId || '').trim();
     const specialty = String(values?.specialty || '').trim();
     const center = state.centers.find((item) => item.id === values?.centerId);
-    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !license || !specialty || !center) {
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !specialty || !center) {
       throw new ServiceError('validation');
     }
     if (state.therapists.some((item) => item.email.toLowerCase() === email.toLowerCase())) {
@@ -561,7 +560,6 @@ export const adminMockApi = {
     const sequence = 7483 + state.therapists.length;
     const therapist = {
       id: `TH-${sequence}`,
-      license,
       name,
       email,
       specialty,

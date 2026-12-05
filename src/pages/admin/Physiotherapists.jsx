@@ -32,7 +32,6 @@ function AddTherapistModal({ centers, specialties, onClose, onAdded }) {
     fullName: "",
     email: "",
     PhoneNumber: "",
-    licenseId: "",
     Password: "",
     specialty: "",
     centerId: "",
@@ -117,13 +116,6 @@ function AddTherapistModal({ centers, specialties, onClose, onAdded }) {
           required
           value={form.PhoneNumber}
           onChange={(value) => set("PhoneNumber", value)}
-          disabled={saving}
-        />
-        <FormField
-          label={t("admin.therapists.form.license")}
-          required
-          value={form.licenseId}
-          onChange={(value) => set("licenseId", value)}
           disabled={saving}
         />
         <FormField
