@@ -14,7 +14,7 @@ import { ConfirmDialog, Feedback } from '../../components/center/CenterUI.jsx';
 import { callAdmin } from '../../services/crud/adminService.js';
 import { SpecialtyEditDialog } from './AdminRecordDialogs.jsx';
 import useAdminQuery, { useDebouncedValue } from './useAdminQuery.js';
-import { QueryState } from './AdminUI.jsx';
+import { QueryState, AdminPagination } from './AdminUI.jsx';
 import './ListPages.css';
 
 // One specialty's name in the current language, falling back to the other.
@@ -34,15 +34,35 @@ function description(row, language) {
 // Specialty catalogue with search, status and row actions.
 function AdminSpecialties() {
   const { t, language } = useLanguage();
-  const [search, setSearch] = useState('');
   // null when the dialog is closed; { specialty } is the row being edited
   // (or null for a new specialty).
   const [dialog, setDialog] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [filters, setFilters] = useState({
+    search: '',
+    page: 1,
+    pageSize: 10,
+  });
 
-  const debounced = useDebouncedValue(search, 300);
+  // Changing a filter returns to the first page; page clicks keep the filters.
+  const update = (values) =>
+    setFilters((previous) => ({
+      ...previous,
+      ...values,
+      ...('page' in values ? {} : { page: 1 }),
+    }));
+
+  const debounced = useDebouncedValue(filters.search, 300);
   const state = useAdminQuery('getAdminSpecialties', { search: debounced });
+
+  // The endpoint returns the whole catalogue, so the shared pager slices it.
+  const items = state.data?.items ?? [];
+  const total = state.data?.total ?? items.length;
+  const pages = Math.max(1, Math.ceil(total / filters.pageSize));
+  const page = Math.min(filters.page, pages);
+  const rows = items.slice((page - 1) * filters.pageSize, page * filters.pageSize);
+  const number = new Intl.NumberFormat(language);
 
   return (
     <div className="admin-list-page">
@@ -65,16 +85,16 @@ function AdminSpecialties() {
       <div className="admin-table-wrapper">
         <div className="admin-list-page__filters">
           <SearchBar
-            value={search}
-            onChange={setSearch}
+            value={filters.search}
+            onChange={(value) => update({ search: value })}
             placeholder={t("admin.specialties.search")}
             ariaLabel={t("admin.specialties.search")}
           />
         </div>
 
-        <QueryState state={state} empty={!state.data?.items?.length}>
+        <QueryState state={state} empty={!items.length}>
           <ResponsiveList
-            rows={state.data?.items ?? []}
+            rows={rows}
             columns={[
               {
                 key: "name",
@@ -147,6 +167,16 @@ function AdminSpecialties() {
                 ),
               },
             ]}
+          />
+          <AdminPagination
+            page={page}
+            pageSize={filters.pageSize}
+            total={total}
+            totalLabel={t('admin.specialties.total', {
+              total: number.format(total),
+            })}
+            onChange={(value) => update({ page: value })}
+            onPageSizeChange={(value) => update({ pageSize: Number(value) })}
           />
         </QueryState>
       </div>

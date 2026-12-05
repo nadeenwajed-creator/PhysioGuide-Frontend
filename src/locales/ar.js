@@ -182,6 +182,7 @@ const ar = {
   'admin.specialties.description': 'الوصف',
   'admin.specialties.services': 'الخدمات',
   'admin.specialties.therapists': 'الأخصائيون',
+  'admin.specialties.total': '{total} تخصص',
   'admin.specialties.newTitle': 'تخصص جديد',
   'admin.specialties.editTitle': 'تعديل التخصص',
   'admin.specialties.nameEnglish': 'الاسم (بالإنجليزية)',

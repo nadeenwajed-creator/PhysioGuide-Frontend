@@ -182,6 +182,7 @@ const en = {
   'admin.specialties.description': 'Description',
   'admin.specialties.services': 'Services',
   'admin.specialties.therapists': 'Therapists',
+  'admin.specialties.total': '{total} specialties',
   'admin.specialties.newTitle': 'New specialty',
   'admin.specialties.editTitle': 'Edit specialty',
   'admin.specialties.nameEnglish': 'Name (English)',
