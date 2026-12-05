@@ -10,11 +10,9 @@ import {
   faCalendarDays,
   faChevronDown,
   faFileLines,
-  faFolderOpen,
   faImages,
   faLocationDot,
   faShieldHalved,
-  faUpRightFromSquare,
   faUser,
 } from '@fortawesome/free-solid-svg-icons';
 import {
@@ -31,7 +29,7 @@ import useAdminQuery from './useAdminQuery.js';
 import { QueryState } from './AdminUI.jsx';
 import './CenterDetail.css';
 
-const tabs = ['overview', 'documents', 'photos'];
+const tabs = ['overview', 'photos'];
 
 const confirmCopy = {
   approved: { title: 'admin.confirm.approveTitle', text: 'admin.confirm.approveText' },
@@ -136,46 +134,6 @@ function AdminCenterDetail() {
                   <strong className="admin-details__value">{row.value}</strong>
                 </div>
               ))}
-            </div>
-          )}
-
-          {activeTab === 'documents' && (
-            <div className="admin-center-detail__panel" role="tabpanel">
-              {center?.documents?.length ? (
-                <ul className="admin-file-list">
-                  {center.documents.map((doc) => (
-                    <li key={doc.id}>
-                      <span className="admin-file-list__icon" aria-hidden="true">
-                        <FontAwesomeIcon icon={faFileLines} />
-                      </span>
-                      <span className="admin-file-list__text">
-                        <strong>
-                          {doc.name || doc.type || t('admin.center.tab.documents')}
-                        </strong>
-                        {doc.uploadedAt && (
-                          <small>{formatDate(doc.uploadedAt, language)}</small>
-                        )}
-                      </span>
-                      {doc.url && (
-                        <a
-                          className="admin-file-list__link"
-                          href={doc.url}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {t('center.view')}
-                          <FontAwesomeIcon icon={faUpRightFromSquare} aria-hidden="true" />
-                        </a>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="admin-center-detail__empty">
-                  <FontAwesomeIcon icon={faFolderOpen} aria-hidden="true" />
-                  <p>{t('admin.center.documents.empty')}</p>
-                </div>
-              )}
             </div>
           )}
 
