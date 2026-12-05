@@ -21,6 +21,8 @@ function FormField({
   rows = 4,
   layout = 'vertical',
   placeholder,
+  min,
+  max,
   value,
   defaultValue,
   onChange,
@@ -64,15 +66,9 @@ function FormField({
   const inputType =
     hasPasswordToggle && passwordVisible ? 'text' : type;
 
-  // Date and time fields render their value through DateInput, which writes
-  // the text itself instead of trusting the browser's segment order.
-  const isDateTimeControl = [
-    'date',
-    'time',
-    'datetime-local',
-    'month',
-    'week',
-  ].includes(type);
+  // Date, time and month fields show text this app writes, so the browser
+  // cannot reorder the value when the language switches.
+  const isDateControl = ['date', 'time', 'month'].includes(type);
 
   const describedBy = [
     helperText && helperId,
@@ -156,10 +152,13 @@ function FormField({
                 {...controlProps}
                 rows={rows}
               />
-            ) : isDateTimeControl ? (
+            ) : isDateControl ? (
               <DateInput
                 {...controlProps}
                 type={type}
+                min={min}
+                max={max}
+                onChange={onChange}
               />
             ) : (
               <input

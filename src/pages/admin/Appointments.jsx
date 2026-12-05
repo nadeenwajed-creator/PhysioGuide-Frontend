@@ -313,7 +313,7 @@ function AdminAppointments() {
             type="date"
             className="admin-date"
             value={filters.date}
-            onChange={(e) => update({ date: e.target.value })}
+            onChange={(value) => update({ date: value })}
             aria-label={t('admin.appointments.form.date')}
             title={t('admin.appointments.form.date')}
           />

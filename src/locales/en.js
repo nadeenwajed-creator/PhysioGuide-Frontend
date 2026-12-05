@@ -478,6 +478,7 @@ const en = {
   // Form field
   'formField.showPassword': 'Show password',
   'formField.hidePassword': 'Hide password',
+  'formField.pickDate': 'Choose from calendar',
 
   // Modal
   'modal.close': 'Close',

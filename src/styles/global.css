@@ -33,16 +33,3 @@ img {
   max-width: 100%;
   height: auto;
 }
-
-/* Native date and time controls choose the order of their day/month/year
-   segments from the direction they inherit. Inheriting it from the page made
-   Chrome on mobile reorder the segments when the app switched between Arabic
-   (rtl) and English (ltr), so every date and time field keeps a stable, own
-   direction instead. */
-input[type='date'],
-input[type='time'],
-input[type='datetime-local'],
-input[type='month'],
-input[type='week'] {
-  direction: ltr;
-}

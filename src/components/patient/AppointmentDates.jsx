@@ -32,12 +32,8 @@ export default function AppointmentDates({ value, onChange }) {
     <div className="pd-date-picker-row">
       <label className="pd-calendar-button">
         <FontAwesomeIcon icon={faCalendarDays} aria-hidden="true" />
-        {/* Pinned direction and language: Chrome mobile reorders a date
-            field's segments when the page direction changes. */}
         <input
           type="date"
-          dir="ltr"
-          lang="en-GB"
           min={localDate(today)}
           value={value}
           aria-label={t('pickDate')}

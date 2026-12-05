@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import DateInput from '../shared/DateInput/DateInput.jsx';
 import Modal from '../shared/Modal/Modal.jsx';
 import Button from '../shared/Button/Button.jsx';
 import { Feedback } from './CenterUI.jsx';
@@ -141,21 +142,21 @@ function TherapistScheduleForm({ therapist, onClose }) {
                   <>
                     <label>
                       <span>{tr('startTime')}</span>
-                      <input
+                      <DateInput
                         type="time"
                         value={row.start}
                         disabled={busy || loading}
-                        onChange={(event) => update(row.day, { start: event.target.value })}
+                        onChange={(value) => update(row.day, { start: value })}
                       />
                     </label>
                     <span aria-hidden="true">–</span>
                     <label>
                       <span>{tr('endTime')}</span>
-                      <input
+                      <DateInput
                         type="time"
                         value={row.end}
                         disabled={busy || loading}
-                        onChange={(event) => update(row.day, { end: event.target.value })}
+                        onChange={(value) => update(row.day, { end: value })}
                       />
                     </label>
                   </>

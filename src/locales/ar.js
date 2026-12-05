@@ -478,6 +478,7 @@ const ar = {
   // Form field
   'formField.showPassword': 'إظهار كلمة المرور',
   'formField.hidePassword': 'إخفاء كلمة المرور',
+  'formField.pickDate': 'اختر من التقويم',
 
   // Modal
   'modal.close': 'إغلاق',

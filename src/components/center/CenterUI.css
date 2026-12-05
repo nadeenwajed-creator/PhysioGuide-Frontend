@@ -524,5 +524,8 @@
   color: inherit;
   font: inherit;
 }
+/* The time field writes its own text, so it is wrapped: keep the row's width. */
+.center-schedule-day__times .pg-date-input { inline-size: auto; }
+.center-schedule-day__times .pg-date-input .pg-date-input__text { inline-size: 120px; }
 .center-schedule-day__times em { font-size: 14px; }
 .center-schedule-day__error { margin: 0; color: var(--color-danger); font-size: 13px; }
