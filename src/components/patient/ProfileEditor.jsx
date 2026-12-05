@@ -21,11 +21,14 @@ export default function ProfileEditor({ state, onClose, onSaved }) {
   const [feedback, setFeedback] = useState(null);
   // Use the same lock for saving the profile and preparing a photo
   const submitting = useRef(false);
-  // Updates one field of the profile draft.
-  const update = (key, value) => setValues(current => ({
-    ...current,
-    [key]: value
-  }));
+  // Updates one field of the profile draft and clears its previous error.
+  const update = (key, value) => {
+    setValues(current => ({
+      ...current,
+      [key]: value
+    }));
+    setErrors(current => (current[key] ? { ...current, [key]: undefined } : current));
+  };
   // Validates and saves the patient profile.
   async function submit(event) {
     event.preventDefault();
@@ -73,6 +76,8 @@ export default function ProfileEditor({ state, onClose, onSaved }) {
           <input
             id="patient-imageUrl"
             type="file"
+            aria-invalid={Boolean(errors.imageUrl) || undefined}
+            aria-describedby={errors.imageUrl ? 'patient-imageUrl-error' : undefined}
             accept="image/jpeg,image/png,image/webp"
             disabled={busy}
             onChange={async event => {
@@ -97,6 +102,9 @@ export default function ProfileEditor({ state, onClose, onSaved }) {
           <small>
             {tr('photoHelp')}
           </small>
+          {errors.imageUrl && <p id="patient-imageUrl-error" className="pg-field-error" role="alert">
+            {tr('invalidField')}
+          </p>}
         </label>
       </div>
       {['name', 'phone', 'dateOfBirth', 'city'].map(key => <FormField
@@ -110,19 +118,19 @@ export default function ProfileEditor({ state, onClose, onSaved }) {
         error={errors[key] && (errors[key] === 'invalid' ? tr('invalidField') : common(`error.${errors[key]}`))}
         onChange={value => update(key, value)}
       />)}
-      <label className="pa-select-label" htmlFor="patient-gender">
-        {tr('gender')}
-        <select
-          id="patient-gender"
-          value={values.gender}
-          disabled={busy}
-          onChange={event => update('gender', event.target.value)}
-        >
-          {['', 'female', 'male', 'other'].map(value => <option key={value} value={value}>
-            {tr(value || 'notProvided')}
-          </option>)}
-        </select>
-      </label>
+      <FormField
+        id="patient-gender"
+        as="select"
+        label={tr('gender')}
+        value={values.gender}
+        disabled={busy}
+        options={['', 'female', 'male', 'other'].map(value => ({
+          value,
+          label: tr(value || 'notProvided'),
+        }))}
+        error={errors.gender && (errors.gender === 'invalid' ? tr('invalidField') : common(`error.${errors.gender}`))}
+        onChange={value => update('gender', value)}
+      />
       <FormField label={tr('email')} value={data.profile.email} readOnly />
       <Feedback error>{feedback}</Feedback>
     </form>

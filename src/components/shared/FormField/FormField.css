@@ -130,6 +130,12 @@
   border-color: var(--color-danger);
 }
 
+/* An invalid field keeps the danger colour while focused. */
+.pg-form-field__control[aria-invalid='true']:focus {
+  border-color: var(--color-danger);
+  outline-color: var(--color-danger);
+}
+
 /* Read-only fields remain focusable and selectable. */
 .pg-form-field__control[readonly] {
   background-color: var(--color-bg-soft);
@@ -206,8 +212,19 @@
 }
 
 .pg-form-field__error {
-  color: var(--color-text-primary);
+  color: var(--color-danger);
   font-weight: 500;
+}
+
+/* Standalone field message, for fields that are not a FormField. */
+.pg-field-error {
+  margin: 0;
+
+  color: var(--color-danger);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 /* Respond to this component's width, not the viewport width. */

@@ -146,6 +146,7 @@ function TherapistScheduleForm({ therapist, onClose }) {
                         type="time"
                         value={row.start}
                         disabled={busy || loading}
+                        aria-invalid={Boolean(fields[row.day]) || undefined}
                         onChange={(value) => update(row.day, { start: value })}
                       />
                     </label>
@@ -156,6 +157,7 @@ function TherapistScheduleForm({ therapist, onClose }) {
                         type="time"
                         value={row.end}
                         disabled={busy || loading}
+                        aria-invalid={Boolean(fields[row.day]) || undefined}
                         onChange={(value) => update(row.day, { end: value })}
                       />
                     </label>

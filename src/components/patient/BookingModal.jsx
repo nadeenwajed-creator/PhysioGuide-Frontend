@@ -10,10 +10,13 @@ import usePatientAvailability from './usePatientAvailability.js';
 import { dateKey } from '../../utils/centerFormat.js';
 import { requestPatientAppointment } from '../../services/crud/appointmentService.js';
 import { usePatientLabels } from './usePatientLabels.js';
+import { useLanguage } from '../../context/LanguageContext.jsx';
+import { fieldMessage } from '../../utils/fieldMessage.js';
 
 // Service, therapist, date and time picker of the booking dialog.
 function BookingForm({ state, initial, onClose, center }) {
   const { t, name, money } = usePatientLabels();
+  const { t: translate } = useLanguage();
   const navigate = useNavigate();
   const [values, setValues] = useState({
     centerId: center.id,
@@ -24,6 +27,7 @@ function BookingForm({ state, initial, onClose, center }) {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [fields, setFields] = useState({});
   const submitting = useRef(false);
   // Offer every therapist who provides the selected service; the weekly
   // schedule decides which days are bookable once a date is chosen
@@ -43,6 +47,7 @@ function BookingForm({ state, initial, onClose, center }) {
   // Updates one booking field and clears the last error.
   function set(key, value) {
     setError('');
+    setFields(current => (current[key] ? { ...current, [key]: undefined } : current));
     // Recheck the time after any change, and the therapist after a service change
     setValues(v => ({
       ...v,
@@ -58,10 +63,16 @@ function BookingForm({ state, initial, onClose, center }) {
     e.preventDefault();
     if (submitting.current) return;
     // Check the latest slots again even if the confirm button was enabled
-    if (loading || !validService || !validTherapist || !slots.includes(values.time)) {
+    const invalid = {};
+    if (!validService) invalid.serviceId = 'selection';
+    if (!validTherapist) invalid.therapistId = 'selection';
+    if (!values.time || !slots.includes(values.time)) invalid.time = 'invalid';
+    if (loading || Object.keys(invalid).length) {
+      setFields(invalid);
       setError(t('choose'));
       return;
     }
+    setFields({});
     submitting.current = true;
     setBusy(true);
     try {
@@ -69,7 +80,8 @@ function BookingForm({ state, initial, onClose, center }) {
       await requestPatientAppointment(state.actor, values);
       navigate('/patient/appointments');
       onClose();
-    } catch {
+    } catch (failure) {
+      setFields(failure?.fields || {});
       setError(t('error'));
     } finally {
       submitting.current = false;
@@ -97,6 +109,7 @@ function BookingForm({ state, initial, onClose, center }) {
       <p>{t('bookingHelp')}</p>
       <SelectField
         label={t('service')}
+        error={fields.serviceId ? fieldMessage(translate, fields.serviceId) : undefined}
         value={values.serviceId}
         onChange={v => set('serviceId', v)}
         options={[{
@@ -109,6 +122,7 @@ function BookingForm({ state, initial, onClose, center }) {
       />
       <SelectField
         label={t('therapist')}
+        error={fields.therapistId ? fieldMessage(translate, fields.therapistId) : undefined}
         value={values.therapistId}
         onChange={v => set('therapistId', v)}
         options={[{
@@ -124,15 +138,21 @@ function BookingForm({ state, initial, onClose, center }) {
         min={dateKey(new Date())}
         label={t('date')}
         value={values.date}
+        error={fields.date ? fieldMessage(translate, fields.date) : undefined}
         onChange={v => set('date', v)}
       />
       <SelectField
         label={t('time')}
+        error={fields.time ? fieldMessage(translate, fields.time) : undefined}
         value={values.time}
-        onChange={time => setValues(v => ({
-          ...v,
-          time
-        }))}
+        onChange={time => {
+          setValues(v => ({
+            ...v,
+            time
+          }));
+          setFields(current => (current.time ? { ...current, time: undefined } : current));
+          setError('');
+        }}
         options={[{
           value: '',
           label: t('select')

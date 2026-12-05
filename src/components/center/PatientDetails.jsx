@@ -29,16 +29,23 @@ function PatientDetails({
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [noteError, setNoteError] = useState('');
   const { history, total, lastVisit } = getPatientAppointmentSummary(data.appointments, patient.id);
   // Appends the typed note to the patient record.
   async function saveNote(event) {
     event.preventDefault();
+    if (!note.trim()) {
+      setNoteError(tr('error.required'));
+      return;
+    }
+    setNoteError('');
     setBusy(true);
     setError('');
     try {
       await addPatientNote(actor, patient.id, note);
       setNote('');
     } catch (failure) {
+      if (failure?.fields?.text) setNoteError(tr('error.required'));
       setError(tr(`error.${failure.code || 'network'}`));
     } finally {
       setBusy(false);
@@ -92,7 +99,7 @@ function PatientDetails({
         <p dir="auto">{item.text}</p>
       </article>) : <EmptyState>{tr('noNotes')}</EmptyState>}
       <form onSubmit={saveNote}>
-        <FormField label={tr('newNote')} as="textarea" rows={3} value={note} onChange={setNote} required disabled={busy} />
+        <FormField label={tr('newNote')} as="textarea" rows={3} value={note} error={noteError} onChange={value => { setNote(value); setNoteError(''); }} required disabled={busy} />
         <Feedback error>{error}</Feedback>
         <Button type="submit" loading={busy}>{tr('saveNote')}</Button>
       </form>

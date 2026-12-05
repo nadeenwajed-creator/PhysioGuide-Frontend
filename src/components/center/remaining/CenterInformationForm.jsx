@@ -46,7 +46,7 @@ export default function CenterInformationForm() {
   const disabled = busy || locationBusy;
   //  Only the primary address stands for the map pin; the Arabic label is a
   //  translation of it and does not need a new location confirmation.
-  const set = (key, value) => { if (key === 'address') { setConfirmed(false); setLocationTouched(true); } setValues(current => ({ ...current, [key]: value })); setFeedback(null); };
+  const set = (key, value) => { if (key === 'address') { setConfirmed(false); setLocationTouched(true); } setValues(current => ({ ...current, [key]: value })); setFields(current => (current[key] ? { ...current, [key]: undefined } : current)); setFeedback(null); };
   // Renders one labelled input of the form.
   const field = (key, props = {}) => <FormField id={`information-${key}`} label={tr(key)} value={values[key]} onChange={value => set(key, value)} disabled={disabled} error={fields[key] && tr(`error.${fields[key]}`)} {...props} />;
   const serialized = JSON.stringify({ values, coordinates, confirmed });
@@ -111,7 +111,7 @@ export default function CenterInformationForm() {
           else if (selection.address) setValues(v => ({ ...v, [selection.language === 'ar' ? 'addressAr' : 'address']: selection.address }));
         }} onConfirm={value => { setConfirmed(value); setLocationTouched(true); }} />
     </fieldset>
-    <fieldset className="remaining-fieldset"><legend>{tr('workingHours')}</legend><div className="center-form-grid">{['weekStart', 'weekEnd', 'fridayStart', 'fridayEnd'].map(key => <FormField key={key} type="time" label={tr(key)} value={values.hours[key]} disabled={disabled} onChange={value => set('hours', { ...values.hours, [key]: value })} />)}</div></fieldset>
+    <fieldset className="remaining-fieldset"><legend>{tr('workingHours')}</legend><div className="center-form-grid">{['weekStart', 'weekEnd', 'fridayStart', 'fridayEnd'].map(key => <FormField key={key} type="time" label={tr(key)} value={values.hours[key]} disabled={disabled} error={fields[key] && tr(`error.${fields[key]}`)} onChange={value => set('hours', { ...values.hours, [key]: value })} />)}</div></fieldset>
     <Feedback error={feedback?.error} resetKey={feedback}>{feedback?.text}</Feedback>
     <div className="center-actions remaining-form-actions"><Button type="submit" loading={busy} disabled={locationBusy}>{tr('saveChanges')}</Button><Button variant="outline" disabled={!dirty || disabled} onClick={discard}>{tr('remaining.discardChanges')}</Button></div>
   </form>;

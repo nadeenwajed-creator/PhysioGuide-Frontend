@@ -60,6 +60,16 @@
   outline-offset: 2px;
 }
 
+/* Invalid select: same red border as an invalid text field. */
+.pg-filter-select[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.pg-filter-select[aria-invalid='true']:focus-visible {
+  border-color: var(--color-danger);
+  outline-color: var(--color-danger);
+}
+
 .pg-filter-select:disabled {
   opacity: 0.6;
   cursor: not-allowed;

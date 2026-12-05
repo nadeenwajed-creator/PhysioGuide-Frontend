@@ -315,8 +315,9 @@ function RecordForm({
           {!professionalOnly && <>
           <label className="center-upload">
             {tr('uploadImage')}
-            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => setImageFile(event.target.files?.[0] || null)} />
+            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} aria-invalid={Boolean(fields.imageUrl) || undefined} onChange={event => setImageFile(event.target.files?.[0] || null)} />
             <small>{tr('imageHelp')}</small>
+            {fields.imageUrl && <p className="pg-field-error" role="alert">{tr('error.image')}</p>}
           </label>
           </>}
         </>}

@@ -6,6 +6,7 @@ import { Feedback } from '../../components/center/CenterUI.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { callAdmin } from '../../services/crud/adminService.js';
 import useAdminQuery, { errorText } from './useAdminQuery.js';
+import { fieldMessage } from '../../utils/fieldMessage.js';
 import { QueryState } from './AdminUI.jsx';
 
 // Every dialog is the same shell: a form that saves through callAdmin and
@@ -71,6 +72,7 @@ export function PatientEditDialog({ id, onClose, onSaved }) {
   const state = useAdminQuery('getAdminPatient', { id });
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState('');
+  const [fields, setFields] = useState({});
   const [saving, setSaving] = useState(false);
 
   const patient = state.data;
@@ -99,6 +101,7 @@ export function PatientEditDialog({ id, onClose, onSaved }) {
     event.preventDefault();
     setSaving(true);
     setError('');
+    setFields({});
     try {
       await callAdmin('updateAdminPatient', {
         id,
@@ -110,6 +113,7 @@ export function PatientEditDialog({ id, onClose, onSaved }) {
       });
       onSaved();
     } catch (failure) {
+      setFields(failure?.fields || {});
       setError(errorText(t, failure));
     } finally {
       setSaving(false);
@@ -129,18 +133,21 @@ export function PatientEditDialog({ id, onClose, onSaved }) {
         <FormField
           label={t('admin.patients.patient')}
           required
+          error={fields.name ? fieldMessage(t, fields.name) : undefined}
           value={form.name}
           onChange={(value) => set('name', value)}
           disabled={saving}
         />
         <FormField
           label={t('admin.records.phone')}
+          error={fields.phone ? fieldMessage(t, fields.phone) : undefined}
           value={form.phone}
           onChange={(value) => set('phone', value)}
           disabled={saving}
         />
         <FormField
           label={t('admin.records.city')}
+          error={fields.city ? fieldMessage(t, fields.city) : undefined}
           value={form.city}
           onChange={(value) => set('city', value)}
           disabled={saving}
@@ -148,6 +155,7 @@ export function PatientEditDialog({ id, onClose, onSaved }) {
         <FormField
           label={t('admin.records.gender')}
           as="select"
+          error={fields.gender ? fieldMessage(t, fields.gender) : undefined}
           value={form.gender}
           onChange={(value) => set('gender', value)}
           options={genderOptions}
@@ -156,6 +164,7 @@ export function PatientEditDialog({ id, onClose, onSaved }) {
         <FormField
           label={t('admin.records.dateOfBirth')}
           type="date"
+          error={fields.dateOfBirth ? fieldMessage(t, fields.dateOfBirth) : undefined}
           value={form.dateOfBirth}
           onChange={(value) => set('dateOfBirth', value)}
           disabled={saving}
@@ -171,6 +180,7 @@ export function TherapistEditDialog({ id, centers = [], specialties = [], onClos
   const state = useAdminQuery('getAdminPhysiotherapist', { id });
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState('');
+  const [fields, setFields] = useState({});
   const [saving, setSaving] = useState(false);
 
   const therapist = state.data;
@@ -197,6 +207,7 @@ export function TherapistEditDialog({ id, centers = [], specialties = [], onClos
     event.preventDefault();
     setSaving(true);
     setError('');
+    setFields({});
     try {
       await callAdmin('updateAdminPhysiotherapist', {
         id,
@@ -210,6 +221,7 @@ export function TherapistEditDialog({ id, centers = [], specialties = [], onClos
       });
       onSaved();
     } catch (failure) {
+      setFields(failure?.fields || {});
       setError(errorText(t, failure));
     } finally {
       setSaving(false);
@@ -229,6 +241,7 @@ export function TherapistEditDialog({ id, centers = [], specialties = [], onClos
         <FormField
           label={t('admin.therapists.name')}
           required
+          error={fields.name ? fieldMessage(t, fields.name) : undefined}
           value={form.name}
           onChange={(value) => set('name', value)}
           disabled={saving}
@@ -242,6 +255,7 @@ export function TherapistEditDialog({ id, centers = [], specialties = [], onClos
         <FormField
           label={t('admin.records.center')}
           as="select"
+          error={fields.centerId ? fieldMessage(t, fields.centerId) : undefined}
           value={form.centerId}
           onChange={(value) => set('centerId', value)}
           options={withPlaceholder(centers)}
@@ -250,6 +264,7 @@ export function TherapistEditDialog({ id, centers = [], specialties = [], onClos
         <FormField
           label={t('admin.records.specialty')}
           as="select"
+          error={fields.specialtyId ? fieldMessage(t, fields.specialtyId) : undefined}
           value={form.specialtyId}
           onChange={(value) => set('specialtyId', value)}
           options={withPlaceholder(specialties)}
@@ -258,6 +273,7 @@ export function TherapistEditDialog({ id, centers = [], specialties = [], onClos
         <FormField
           label={t('admin.records.years')}
           type="number"
+          error={fields.yearsOfExperience ? fieldMessage(t, fields.yearsOfExperience) : undefined}
           value={form.yearsOfExperience}
           onChange={(value) => set('yearsOfExperience', value)}
           disabled={saving}
@@ -265,6 +281,7 @@ export function TherapistEditDialog({ id, centers = [], specialties = [], onClos
         <FormField
           label={t('admin.records.bio')}
           as="textarea"
+          error={fields.bio ? fieldMessage(t, fields.bio) : undefined}
           value={form.bio}
           onChange={(value) => set('bio', value)}
           disabled={saving}
@@ -290,16 +307,19 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
   const options = optionsState.data;
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState('');
+  const [fields, setFields] = useState({});
   const [saving, setSaving] = useState(false);
 
   const form = draft ?? {
     date: datePart(appointment?.datetime),
     time: timePart(appointment?.datetime) || '09:00',
-    centerId: '',
-    therapistId: '',
-    serviceId: '',
+    // The row already carries the booked records; starting empty here would
+    // silently detach the appointment when the dialog is saved.
+    centerId: appointment?.centerId ?? '',
+    therapistId: appointment?.therapistId ?? '',
+    serviceId: appointment?.serviceId ?? '',
     status: appointment?.status ?? 'pending',
-    notes: '',
+    notes: appointment?.notes ?? '',
   };
   // Updates one field of the appointment draft.
   const set = (key, value) => setDraft({ ...form, [key]: value });
@@ -348,6 +368,7 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
     event.preventDefault();
     setSaving(true);
     setError('');
+    setFields({});
     try {
       const service = (options?.services || []).find((item) => item.id === form.serviceId);
       const minutes =
@@ -368,6 +389,7 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
       });
       onSaved();
     } catch (failure) {
+      setFields(failure?.fields || {});
       setError(errorText(t, failure));
     } finally {
       setSaving(false);
@@ -388,6 +410,7 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
           label={t('admin.appointments.form.date')}
           type="date"
           required
+          error={fields.date ? fieldMessage(t, fields.date) : undefined}
           value={form.date}
           onChange={(value) => set('date', value)}
           disabled={saving}
@@ -396,6 +419,7 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
           label={t('admin.appointments.form.time')}
           type="time"
           required
+          error={fields.time ? fieldMessage(t, fields.time) : undefined}
           value={form.time}
           onChange={(value) => set('time', value)}
           disabled={saving}
@@ -403,6 +427,7 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
         <FormField
           label={t('admin.appointments.form.center')}
           as="select"
+          error={fields.centerId ? fieldMessage(t, fields.centerId) : undefined}
           value={form.centerId}
           onChange={(value) => {
             setDraft({ ...form, centerId: value, therapistId: '', serviceId: '' });
@@ -413,6 +438,7 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
         <FormField
           label={t('admin.appointments.form.therapist')}
           as="select"
+          error={fields.therapistId ? fieldMessage(t, fields.therapistId) : undefined}
           value={form.therapistId}
           onChange={changeTherapist}
           options={toOptions(therapists)}
@@ -421,6 +447,7 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
         <FormField
           label={t('admin.appointments.form.service')}
           as="select"
+          error={fields.serviceId ? fieldMessage(t, fields.serviceId) : undefined}
           value={form.serviceId}
           onChange={(value) => set('serviceId', value)}
           options={toOptions(services)}
@@ -429,6 +456,7 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
         <FormField
           label={t('admin.records.status')}
           as="select"
+          error={fields.status ? fieldMessage(t, fields.status) : undefined}
           value={form.status}
           onChange={(value) => set('status', value)}
           options={['pending', 'confirmed', 'approved', 'completed', 'cancelled', 'rejected'].map(
@@ -439,6 +467,7 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
         <FormField
           label={t('admin.records.notes')}
           as="textarea"
+          error={fields.notes ? fieldMessage(t, fields.notes) : undefined}
           value={form.notes}
           onChange={(value) => set('notes', value)}
           disabled={saving}
@@ -454,6 +483,7 @@ export function CenterEditDialog({ id, onClose, onSaved }) {
   const state = useAdminQuery('getAdminCenter', { id });
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState('');
+  const [fields, setFields] = useState({});
   const [saving, setSaving] = useState(false);
 
   const center = state.data;
@@ -473,10 +503,12 @@ export function CenterEditDialog({ id, onClose, onSaved }) {
     event.preventDefault();
     setSaving(true);
     setError('');
+    setFields({});
     try {
       await callAdmin('updateAdminCenter', { id, ...form });
       onSaved();
     } catch (failure) {
+      setFields(failure?.fields || {});
       setError(errorText(t, failure));
     } finally {
       setSaving(false);
@@ -495,6 +527,7 @@ export function CenterEditDialog({ id, onClose, onSaved }) {
       <QueryState state={state}>
         <FormField
           label={t('admin.records.nameEnglish')}
+          error={fields.nameEnglish ? fieldMessage(t, fields.nameEnglish) : undefined}
           value={form.nameEnglish}
           onChange={(value) => set('nameEnglish', value)}
           disabled={saving}
@@ -502,30 +535,35 @@ export function CenterEditDialog({ id, onClose, onSaved }) {
         <FormField
           label={t('admin.records.nameArabic')}
           required
+          error={fields.nameArabic ? fieldMessage(t, fields.nameArabic) : undefined}
           value={form.nameArabic}
           onChange={(value) => set('nameArabic', value)}
           disabled={saving}
         />
         <FormField
           label={t('admin.records.city')}
+          error={fields.city ? fieldMessage(t, fields.city) : undefined}
           value={form.city}
           onChange={(value) => set('city', value)}
           disabled={saving}
         />
         <FormField
           label={t('admin.records.address')}
+          error={fields.address ? fieldMessage(t, fields.address) : undefined}
           value={form.address}
           onChange={(value) => set('address', value)}
           disabled={saving}
         />
         <FormField
           label={t('admin.records.phone')}
+          error={fields.phoneNumber ? fieldMessage(t, fields.phoneNumber) : undefined}
           value={form.phoneNumber}
           onChange={(value) => set('phoneNumber', value)}
           disabled={saving}
         />
         <FormField
           label={t('admin.records.website')}
+          error={fields.websiteUrl ? fieldMessage(t, fields.websiteUrl) : undefined}
           value={form.websiteUrl}
           onChange={(value) => set('websiteUrl', value)}
           disabled={saving}
@@ -540,6 +578,7 @@ export function SpecialtyEditDialog({ specialty, onClose, onSaved }) {
   const { t } = useLanguage();
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState('');
+  const [fields, setFields] = useState({});
   const [saving, setSaving] = useState(false);
 
   const form = draft ?? {
@@ -556,11 +595,13 @@ export function SpecialtyEditDialog({ specialty, onClose, onSaved }) {
   async function submit(event) {
     event.preventDefault();
     if (!String(form.nameArabic || '').trim()) {
-      setError(t('admin.specialties.nameRequired'));
+      setFields({ nameArabic: 'required' });
+      setError('');
       return;
     }
     setSaving(true);
     setError('');
+    setFields({});
     try {
       await callAdmin(specialty?.id ? 'updateAdminSpecialty' : 'createAdminSpecialty', {
         ...(specialty?.id ? { id: specialty.id } : {}),
@@ -572,6 +613,7 @@ export function SpecialtyEditDialog({ specialty, onClose, onSaved }) {
       });
       onSaved();
     } catch (failure) {
+      setFields(failure?.fields || {});
       setError(errorText(t, failure));
     } finally {
       setSaving(false);
@@ -589,6 +631,7 @@ export function SpecialtyEditDialog({ specialty, onClose, onSaved }) {
     >
       <FormField
         label={t('admin.specialties.nameEnglish')}
+        error={fields.nameEnglish ? fieldMessage(t, fields.nameEnglish) : undefined}
         value={form.nameEnglish}
         onChange={(value) => set('nameEnglish', value)}
         disabled={saving}
@@ -597,6 +640,7 @@ export function SpecialtyEditDialog({ specialty, onClose, onSaved }) {
         label={t('admin.specialties.nameArabic')}
         required
         dir="rtl"
+        error={fields.nameArabic ? fieldMessage(t, fields.nameArabic) : undefined}
         value={form.nameArabic}
         onChange={(value) => set('nameArabic', value)}
         disabled={saving}
@@ -604,6 +648,7 @@ export function SpecialtyEditDialog({ specialty, onClose, onSaved }) {
       <FormField
         label={t('admin.specialties.descriptionEnglish')}
         as="textarea"
+        error={fields.descriptionEnglish ? fieldMessage(t, fields.descriptionEnglish) : undefined}
         value={form.descriptionEnglish}
         onChange={(value) => set('descriptionEnglish', value)}
         disabled={saving}
@@ -612,6 +657,7 @@ export function SpecialtyEditDialog({ specialty, onClose, onSaved }) {
         label={t('admin.specialties.descriptionArabic')}
         as="textarea"
         dir="rtl"
+        error={fields.descriptionArabic ? fieldMessage(t, fields.descriptionArabic) : undefined}
         value={form.descriptionArabic}
         onChange={(value) => set('descriptionArabic', value)}
         disabled={saving}

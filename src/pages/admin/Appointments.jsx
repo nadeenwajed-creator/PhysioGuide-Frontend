@@ -15,6 +15,7 @@ import StatusBadge from '../../components/shared/StatusBadge/StatusBadge.jsx';
 import { ConfirmDialog, Feedback } from '../../components/center/CenterUI.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { callAdmin } from '../../services/crud/adminService.js';
+import { fieldMessage } from '../../utils/fieldMessage.js';
 import useAdminQuery, { useDebouncedValue, errorText } from './useAdminQuery.js';
 import { QueryState, AdminPagination } from './AdminUI.jsx';
 import { AppointmentViewDialog } from './AdminViewDialogs.jsx';
@@ -41,10 +42,14 @@ function NewAppointmentModal({ onClose, onCreated }) {
     time: '',
   });
   const [error, setError] = useState('');
+  const [fields, setFields] = useState({});
   const [saving, setSaving] = useState(false);
 
-  // Updates one field of the new appointment.
-  const set = (key, value) => setForm((previous) => ({ ...previous, [key]: value }));
+  // Updates one field of the new appointment and clears its error.
+  const set = (key, value) => {
+    setForm((previous) => ({ ...previous, [key]: value }));
+    setFields((previous) => (previous[key] ? { ...previous, [key]: undefined } : previous));
+  };
 
   // Select options with the empty choice in front.
   const toOptions = (items, placeholder) => [
@@ -84,17 +89,31 @@ function NewAppointmentModal({ onClose, onCreated }) {
           ? previous.serviceId
           : '',
     }));
+    setFields((previous) => ({ ...previous, therapistId: undefined, serviceId: undefined }));
   };
 
   // Validates and books the appointment.
   async function submit(event) {
     event.preventDefault();
+    const invalid = {};
+    if (!form.patientId) invalid.patientId = 'required';
+    if (!form.centerId) invalid.centerId = 'required';
+    if (!form.serviceId) invalid.serviceId = 'required';
+    if (!form.date) invalid.date = 'required';
+    if (!form.time) invalid.time = 'required';
+    setFields(invalid);
+    if (Object.keys(invalid).length) {
+      setError('');
+      return;
+    }
     setSaving(true);
     setError('');
+    setFields({});
     try {
       await callAdmin('createAdminAppointment', form);
       onCreated();
     } catch (failure) {
+      setFields(failure?.fields || {});
       setError(errorText(t, failure));
     } finally {
       setSaving(false);
@@ -143,6 +162,7 @@ function NewAppointmentModal({ onClose, onCreated }) {
             label={t('admin.appointments.form.patient')}
             as="select"
             required
+            error={fields.patientId ? fieldMessage(t, fields.patientId) : undefined}
             value={form.patientId}
             onChange={(value) => set('patientId', value)}
             options={toOptions(options.patients, '—')}
@@ -152,6 +172,7 @@ function NewAppointmentModal({ onClose, onCreated }) {
             label={t('admin.appointments.form.center')}
             as="select"
             required
+            error={fields.centerId ? fieldMessage(t, fields.centerId) : undefined}
             value={form.centerId}
             onChange={(value) => {
               set('centerId', value);
@@ -164,6 +185,7 @@ function NewAppointmentModal({ onClose, onCreated }) {
           <FormField
             label={t('admin.appointments.form.therapist')}
             as="select"
+            error={fields.therapistId ? fieldMessage(t, fields.therapistId) : undefined}
             value={form.therapistId}
             onChange={changeTherapist}
             options={toOptions(therapists, '—')}
@@ -173,6 +195,7 @@ function NewAppointmentModal({ onClose, onCreated }) {
             label={t('admin.appointments.form.service')}
             as="select"
             required
+            error={fields.serviceId ? fieldMessage(t, fields.serviceId) : undefined}
             value={form.serviceId}
             onChange={(value) => set('serviceId', value)}
             options={toOptions(services, '—')}
@@ -182,6 +205,7 @@ function NewAppointmentModal({ onClose, onCreated }) {
             label={t('admin.appointments.form.date')}
             type="date"
             required
+            error={fields.date ? fieldMessage(t, fields.date) : undefined}
             value={form.date}
             onChange={(value) => set('date', value)}
             disabled={saving}
@@ -190,6 +214,7 @@ function NewAppointmentModal({ onClose, onCreated }) {
             label={t('admin.appointments.form.time')}
             type="time"
             required
+            error={fields.time ? fieldMessage(t, fields.time) : undefined}
             value={form.time}
             onChange={(value) => set('time', value)}
             disabled={saving}

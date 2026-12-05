@@ -40,11 +40,27 @@ const aliases = {
   reason: 'reason',
   decision: 'decision',
 
+  // admin record dialogs
+  nameenglish: 'nameEnglish',
+  namearabic: 'nameArabic',
+  descriptionenglish: 'descriptionEnglish',
+  descriptionarabic: 'descriptionArabic',
+  websiteurl: 'websiteUrl',
+  yearsofexperience: 'yearsOfExperience',
+  isavailable: 'isAvailable',
+  isactive: 'isActive',
+  bio: 'bio',
+  status: 'status',
+  notes: 'notes',
+  patientnotes: 'notes',
+  startdatetime: 'date',
+
   // centre workspace
   address: 'address',
   description: 'description',
   price: 'price',
   duration: 'duration',
+  confirm: 'confirm',
   specialtyid: 'specialtyId',
   serviceids: 'serviceIds',
   weekstart: 'weekStart',
@@ -77,6 +93,7 @@ function uiFieldCode(field, messages) {
   if (field === 'confirmPassword' && /match/.test(message)) return 'passwordMismatch';
   if (field === 'email' && /valid|format|email/.test(message)) return 'email';
   if (field === 'phone' && /phone|digits|number/.test(message)) return 'phone';
+  if (field === 'date' && /date|past|future/.test(message)) return 'date';
   if (/required|missing|empty|selected/.test(message)) return 'required';
 
   return 'invalid';

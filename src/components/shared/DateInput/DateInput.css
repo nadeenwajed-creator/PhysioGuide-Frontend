@@ -30,6 +30,16 @@
   padding-inline-end: 42px;
 }
 
+/* Invalid date or time: the same red border as the other fields. */
+.pg-date-input .pg-date-input__text[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.pg-date-input .pg-date-input__text[aria-invalid='true']:focus {
+  border-color: var(--color-danger);
+  outline-color: var(--color-danger);
+}
+
 .pg-date-input__picker {
   position: absolute;
   inset-block-start: 50%;

@@ -11,6 +11,8 @@ function FilterSelect({
   name,
   id,
   ariaLabel,
+  'aria-invalid': ariaInvalid,
+  'aria-describedby': ariaDescribedBy,
   disabled = false,
   required = false,
   className = '',
@@ -49,6 +51,8 @@ function FilterSelect({
       defaultValue={isControlled ? undefined : defaultValue}
       onChange={handleChange}
       aria-label={ariaLabel}
+      aria-invalid={ariaInvalid}
+      aria-describedby={ariaDescribedBy}
       disabled={disabled}
       required={required}
     >

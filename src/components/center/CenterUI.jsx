@@ -116,10 +116,11 @@ export function SelectField({
   error,
   ...props
 }) {
+  const errorId = props.id ? `${props.id}-error` : undefined;
   return <div className="center-select-field">
     <label htmlFor={props.id}>{label}{props.required && <span aria-hidden="true"> *</span>}</label>
-    <FilterSelect {...props} ariaLabel={label} />
-    {error && <span role="alert">{error}</span>}
+    <FilterSelect {...props} ariaLabel={label} aria-invalid={Boolean(error) || undefined} aria-describedby={error ? errorId : undefined} />
+    {error && <span id={errorId} role="alert">{error}</span>}
   </div>;
 }
 // Page buttons together with the row range they cover.
@@ -166,14 +167,16 @@ export function ConfirmDialog({
   } = useLanguage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [reasonError, setReasonError] = useState('');
   const [reason, setReason] = useState('');
   // Runs the confirmed action and shows its error.
   async function confirm() {
     // The backend refuses a rejection without a reason, so catch it here first.
     if (reasonLabel && !reason.trim()) {
-      setError(t('center.error.required'));
+      setReasonError(t('center.error.required'));
       return;
     }
+    setReasonError('');
     setBusy(true);
     setError('');
     try {
@@ -198,7 +201,7 @@ export function ConfirmDialog({
       <Button variant={danger ? 'danger' : 'primary'} loading={busy} onClick={confirm}>{t('center.confirm')}</Button>
     </>}>
     <p>{description}</p>
-    {reasonLabel && <FormField label={reasonLabel} as="textarea" required value={reason} onChange={setReason} disabled={busy} />}
+    {reasonLabel && <FormField label={reasonLabel} as="textarea" required value={reason} error={reasonError} onChange={value => { setReason(value); setReasonError(''); }} disabled={busy} />}
     <Feedback error>{error}</Feedback>
   </Modal>;
 }
@@ -217,13 +220,15 @@ export function TextDialog({
   const [value, setValue] = useState(initialValue);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [valueError, setValueError] = useState('');
   // Rejects an empty value, then hands the text back.
   async function submit(event) {
     event.preventDefault();
     if (!value.trim()) {
-      setError(t('center.error.required'));
+      setValueError(t('center.error.required'));
       return;
     }
+    setValueError('');
     setBusy(true);
     setError('');
     try {
@@ -239,7 +244,7 @@ export function TextDialog({
       <Button variant="outline" disabled={busy} onClick={onClose}>{t('center.cancel')}</Button>
       <Button type="submit" form="center-text-form" loading={busy}>{t('center.save')}</Button>
     </>}><form id="center-text-form" onSubmit={submit} noValidate>
-      <FormField label={label} as="textarea" required value={value} onChange={setValue} disabled={busy} />
+      <FormField label={label} as="textarea" required value={value} error={valueError} onChange={next => { setValue(next); setValueError(''); }} disabled={busy} />
       <Feedback error>{error}</Feedback>
     </form></Modal>;
 }

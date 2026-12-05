@@ -8,7 +8,6 @@ import {
   faCircleCheck,
   faFloppyDisk,
   faLock,
-  faShieldHalved,
 } from '@fortawesome/free-solid-svg-icons';
 import Avatar from '../../components/shared/Avatar/Avatar.jsx';
 import Button from '../../components/shared/Button/Button.jsx';
@@ -19,6 +18,7 @@ import { useLanguage } from '../../context/LanguageContext.jsx';
 import { loadSession } from '../../services/auth/session.js';
 import { callAdmin } from '../../services/crud/adminService.js';
 import useAdminQuery, { errorText } from './useAdminQuery.js';
+import { fieldMessage } from '../../utils/fieldMessage.js';
 import { QueryState } from './AdminUI.jsx';
 import './Settings.css';
 
@@ -27,16 +27,26 @@ function PasswordModal({ onClose }) {
   const { t } = useLanguage();
   const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirm: '' });
   const [error, setError] = useState('');
+  const [fields, setFields] = useState({});
   const [saving, setSaving] = useState(false);
 
-  // Updates one field of the password form.
-  const set = (key, value) => setForm((previous) => ({ ...previous, [key]: value }));
+  // Updates one field of the password form and clears its error.
+  const set = (key, value) => {
+    setForm((previous) => ({ ...previous, [key]: value }));
+    setFields((previous) => (previous[key] ? { ...previous, [key]: undefined } : previous));
+  };
 
-  // Checks the two new passwords match and saves them.
+  // Checks the required fields and the password match, then saves them.
   async function submit(event) {
     event.preventDefault();
-    if (form.newPassword !== form.confirm) {
-      setError(t('auth.validation.passwordMismatch'));
+    const invalid = {};
+    if (!form.currentPassword) invalid.currentPassword = 'required';
+    if (!form.newPassword) invalid.newPassword = 'required';
+    if (!form.confirm) invalid.confirm = 'required';
+    else if (form.newPassword !== form.confirm) invalid.confirm = 'passwordMismatch';
+    setFields(invalid);
+    if (Object.keys(invalid).length) {
+      setError('');
       return;
     }
     setSaving(true);
@@ -50,6 +60,7 @@ function PasswordModal({ onClose }) {
     } catch (failure) {
       // Map the credential failures to copy that fits this form, and fall back
       // to the shared admin text for anything else.
+      setFields(failure?.fields || {});
       if (failure?.code === 'invalidCredentials') setError(t('admin.changePassword.wrongCurrent'));
       else if (failure?.code === 'password' || failure?.code === 'validation') setError(t('admin.changePassword.tooShort'));
       else setError(errorText(t, failure));
@@ -80,6 +91,7 @@ function PasswordModal({ onClose }) {
           label={t('admin.changePassword.current')}
           type="password"
           required
+          error={fields.currentPassword ? fieldMessage(t, fields.currentPassword) : undefined}
           showPasswordToggle
           value={form.currentPassword}
           onChange={(value) => set('currentPassword', value)}
@@ -90,6 +102,7 @@ function PasswordModal({ onClose }) {
           label={t('admin.changePassword.new')}
           type="password"
           required
+          error={fields.newPassword ? fieldMessage(t, fields.newPassword) : undefined}
           showPasswordToggle
           value={form.newPassword}
           onChange={(value) => set('newPassword', value)}
@@ -100,6 +113,7 @@ function PasswordModal({ onClose }) {
           label={t('admin.changePassword.confirm')}
           type="password"
           required
+          error={fields.confirm ? fieldMessage(t, fields.confirm) : undefined}
           showPasswordToggle
           value={form.confirm}
           onChange={(value) => set('confirm', value)}
@@ -121,20 +135,30 @@ function ProfileModal({ profile, onClose, onSaved }) {
     phone: profile.phone || '',
   });
   const [error, setError] = useState('');
+  const [fields, setFields] = useState({});
   const [saving, setSaving] = useState(false);
 
-  // Updates one field of the profile form.
-  const set = (key, value) => setForm((previous) => ({ ...previous, [key]: value }));
+  // Updates one field of the profile form and clears its error.
+  const set = (key, value) => {
+    setForm((previous) => ({ ...previous, [key]: value }));
+    setFields((previous) => (previous[key] ? { ...previous, [key]: undefined } : previous));
+  };
 
   // Validates and saves the admin profile.
   async function submit(event) {
     event.preventDefault();
+    if (!form.name.trim()) {
+      setFields({ name: 'required' });
+      return;
+    }
     setSaving(true);
     setError('');
+    setFields({});
     try {
       const saved = await callAdmin('saveAdminSettings', { profile: form });
       onSaved(saved?.profile);
     } catch (failure) {
+      setFields(failure?.fields || {});
       setError(errorText(t, failure));
     } finally {
       setSaving(false);
@@ -162,6 +186,7 @@ function ProfileModal({ profile, onClose, onSaved }) {
         <FormField
           label={t('admin.settingsPage.fullName')}
           required
+          error={fields.name ? fieldMessage(t, fields.name) : undefined}
           value={form.name}
           onChange={(value) => set('name', value)}
           disabled={saving}
@@ -169,6 +194,7 @@ function ProfileModal({ profile, onClose, onSaved }) {
         />
         <FormField
           label={t('admin.settingsPage.phone')}
+          error={fields.phone ? fieldMessage(t, fields.phone) : undefined}
           value={form.phone}
           onChange={(value) => set('phone', value)}
           disabled={saving}

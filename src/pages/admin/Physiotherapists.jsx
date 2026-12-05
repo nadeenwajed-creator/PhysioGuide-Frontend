@@ -15,6 +15,7 @@ import SearchBar from '../../components/shared/SearchBar/SearchBar.jsx';
 import { ConfirmDialog, Feedback } from '../../components/center/CenterUI.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { callAdmin } from '../../services/crud/adminService.js';
+import { fieldMessage } from '../../utils/fieldMessage.js';
 import useAdminQuery, { useDebouncedValue, errorText } from './useAdminQuery.js';
 import { QueryState, AdminPagination } from './AdminUI.jsx';
 import { TherapistViewDialog } from './AdminViewDialogs.jsx';
@@ -37,20 +38,48 @@ function AddTherapistModal({ centers, specialties, onClose, onAdded }) {
     centerId: "",
   });
   const [error, setError] = useState('');
+  const [fields, setFields] = useState({});
   const [saving, setSaving] = useState(false);
 
-  // Updates one field of the new therapist.
-  const set = (key, value) => setForm((previous) => ({ ...previous, [key]: value }));
+  // Updates one field of the new therapist and clears its error.
+  const set = (key, value) => {
+    setForm((previous) => ({ ...previous, [key]: value }));
+    setFields((previous) => (previous[key] ? { ...previous, [key]: undefined } : previous));
+  };
 
   // Validates and creates the therapist.
   async function submit(event) {
     event.preventDefault();
+    const invalid = {};
+    if (!form.fullName.trim()) invalid.fullName = 'required';
+    if (!form.email.trim()) invalid.email = 'required';
+    else if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) invalid.email = 'email';
+    if (!form.PhoneNumber.trim()) invalid.PhoneNumber = 'required';
+    if (!form.Password) invalid.Password = 'required';
+    if (!form.specialty) invalid.specialty = 'required';
+    if (!form.centerId) invalid.centerId = 'required';
+    setFields(invalid);
+    if (Object.keys(invalid).length) {
+      setError('');
+      return;
+    }
     setSaving(true);
     setError('');
+    setFields({});
     try {
       await callAdmin('addAdminPhysiotherapist', form);
       onAdded();
     } catch (failure) {
+      // The API names the fields in its own casing; align them with this form.
+      const apiFields = failure?.fields || {};
+      setFields({
+        fullName: apiFields.fullName || apiFields.name,
+        email: apiFields.email,
+        PhoneNumber: apiFields.PhoneNumber || apiFields.phone,
+        Password: apiFields.Password || apiFields.password,
+        specialty: apiFields.specialty || apiFields.specialtyId,
+        centerId: apiFields.centerId,
+      });
       setError(errorText(t, failure));
     } finally {
       setSaving(false);
@@ -97,6 +126,7 @@ function AddTherapistModal({ centers, specialties, onClose, onAdded }) {
         <FormField
           label={t("admin.therapists.form.name")}
           required
+          error={fields.fullName ? fieldMessage(t, fields.fullName) : undefined}
           value={form.fullName}
           onChange={(value) => set("fullName", value)}
           disabled={saving}
@@ -106,6 +136,7 @@ function AddTherapistModal({ centers, specialties, onClose, onAdded }) {
           label={t("admin.therapists.form.email")}
           type="email"
           required
+          error={fields.email ? fieldMessage(t, fields.email) : undefined}
           value={form.email}
           onChange={(value) => set("email", value)}
           disabled={saving}
@@ -114,6 +145,7 @@ function AddTherapistModal({ centers, specialties, onClose, onAdded }) {
         <FormField
           label={t("admin.therapists.form.phoneNumber")}
           required
+          error={fields.PhoneNumber ? fieldMessage(t, fields.PhoneNumber) : undefined}
           value={form.PhoneNumber}
           onChange={(value) => set("PhoneNumber", value)}
           disabled={saving}
@@ -122,6 +154,7 @@ function AddTherapistModal({ centers, specialties, onClose, onAdded }) {
           label={t("admin.therapists.form.password")}
           type="password"
           required
+          error={fields.Password ? fieldMessage(t, fields.Password) : undefined}
           value={form.Password}
           onChange={(value) => set("Password", value)}
           disabled={saving}
@@ -130,6 +163,7 @@ function AddTherapistModal({ centers, specialties, onClose, onAdded }) {
           label={t("admin.therapists.form.specialty")}
           as="select"
           required
+          error={fields.specialty ? fieldMessage(t, fields.specialty) : undefined}
           value={form.specialty}
           onChange={(value) => set("specialty", value)}
           options={specialtyOptions}
@@ -139,6 +173,7 @@ function AddTherapistModal({ centers, specialties, onClose, onAdded }) {
           label={t("admin.therapists.form.center")}
           as="select"
           required
+          error={fields.centerId ? fieldMessage(t, fields.centerId) : undefined}
           value={form.centerId}
           onChange={(value) => set("centerId", value)}
           options={centerOptions}
