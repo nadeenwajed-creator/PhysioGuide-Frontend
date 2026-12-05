@@ -16,6 +16,7 @@ import { ConfirmDialog, Feedback } from '../../components/center/CenterUI.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { callAdmin } from '../../services/crud/adminService.js';
 import { fieldMessage } from '../../utils/fieldMessage.js';
+import { timeOptions } from '../../utils/timeOptions.js';
 import useAdminQuery, { useDebouncedValue, errorText } from './useAdminQuery.js';
 import { QueryState, AdminPagination } from './AdminUI.jsx';
 import { AppointmentViewDialog } from './AdminViewDialogs.jsx';
@@ -212,11 +213,12 @@ function NewAppointmentModal({ onClose, onCreated }) {
           />
           <FormField
             label={t('admin.appointments.form.time')}
-            type="time"
+            as="select"
             required
             error={fields.time ? fieldMessage(t, fields.time) : undefined}
             value={form.time}
             onChange={(value) => set('time', value)}
+            options={timeOptions(form.time)}
             disabled={saving}
           />
           <Feedback error>{error}</Feedback>

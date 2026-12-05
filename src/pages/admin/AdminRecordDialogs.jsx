@@ -7,6 +7,7 @@ import { useLanguage } from '../../context/LanguageContext.jsx';
 import { callAdmin } from '../../services/crud/adminService.js';
 import useAdminQuery, { errorText } from './useAdminQuery.js';
 import { fieldMessage } from '../../utils/fieldMessage.js';
+import { timeOptions } from '../../utils/timeOptions.js';
 import { QueryState } from './AdminUI.jsx';
 
 // Every dialog is the same shell: a form that saves through callAdmin and
@@ -417,11 +418,12 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
         />
         <FormField
           label={t('admin.appointments.form.time')}
-          type="time"
+          as="select"
           required
           error={fields.time ? fieldMessage(t, fields.time) : undefined}
           value={form.time}
           onChange={(value) => set('time', value)}
+          options={timeOptions(form.time)}
           disabled={saving}
         />
         <FormField
