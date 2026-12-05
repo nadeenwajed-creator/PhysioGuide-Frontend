@@ -1,0 +1,87 @@
+/* PhysioGuide - Shared DateInput */
+
+.pg-date-input {
+  position: relative;
+  display: block;
+
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* The field fills the wrapper's box, so the written value lines up with it. */
+.pg-date-input__control {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* Browsers without the WebKit date parts keep their own field untouched. */
+.pg-date-input__value {
+  display: none;
+}
+
+@supports selector(input::-webkit-datetime-edit) {
+  /* Hide the browser's own segment text so it cannot be reordered; only the
+     written value below is shown. Editing still works on the native field. */
+  .pg-date-input__control::-webkit-datetime-edit,
+  .pg-date-input__control::-webkit-datetime-edit-fields-wrapper,
+  .pg-date-input__control::-webkit-datetime-edit-text,
+  .pg-date-input__control::-webkit-datetime-edit-month-field,
+  .pg-date-input__control::-webkit-datetime-edit-day-field,
+  .pg-date-input__control::-webkit-datetime-edit-year-field,
+  .pg-date-input__control::-webkit-datetime-edit-hour-field,
+  .pg-date-input__control::-webkit-datetime-edit-minute-field,
+  .pg-date-input__control::-webkit-datetime-edit-ampm-field {
+    color: transparent;
+  }
+
+  .pg-date-input__value {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+
+    display: flex;
+    align-items: center;
+
+    padding-inline: 13px;
+
+    overflow: hidden;
+    white-space: nowrap;
+
+    color: var(--color-text-primary);
+
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.5;
+
+    /* Pinned like the native field: the written value never flips. */
+    direction: ltr;
+    text-align: start;
+
+    pointer-events: none;
+  }
+
+  .pg-date-input__value--empty {
+    color: var(--color-text-secondary);
+  }
+
+  /* While a segment is being typed the native field shows the partial value. */
+  .pg-date-input__control:focus::-webkit-datetime-edit,
+  .pg-date-input__control:focus::-webkit-datetime-edit-fields-wrapper,
+  .pg-date-input__control:focus::-webkit-datetime-edit-text,
+  .pg-date-input__control:focus::-webkit-datetime-edit-month-field,
+  .pg-date-input__control:focus::-webkit-datetime-edit-day-field,
+  .pg-date-input__control:focus::-webkit-datetime-edit-year-field,
+  .pg-date-input__control:focus::-webkit-datetime-edit-hour-field,
+  .pg-date-input__control:focus::-webkit-datetime-edit-minute-field,
+  .pg-date-input__control:focus::-webkit-datetime-edit-ampm-field {
+    color: var(--color-text-primary);
+  }
+
+  .pg-date-input:focus-within .pg-date-input__value {
+    display: none;
+  }
+}

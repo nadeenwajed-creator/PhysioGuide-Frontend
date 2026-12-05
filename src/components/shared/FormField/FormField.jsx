@@ -7,6 +7,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 
 import { useLanguage } from '../../../context/LanguageContext.jsx';
+import DateInput from '../DateInput/DateInput.jsx';
 
 import './FormField.css';
 
@@ -63,11 +64,8 @@ function FormField({
   const inputType =
     hasPasswordToggle && passwordVisible ? 'text' : type;
 
-  // Native date and time controls lay their day/month/year segments out from
-  // the direction and language they inherit. Left to inherit the page's, Chrome
-  // on mobile reorders those segments when the app switches between Arabic
-  // (rtl) and English (ltr) - the same date reads 06/08/2000 or 062000/08/.
-  // Pinning them keeps the field identical in both languages.
+  // Date and time fields render their value through DateInput, which writes
+  // the text itself instead of trusting the browser's segment order.
   const isDateTimeControl = [
     'date',
     'time',
@@ -75,8 +73,6 @@ function FormField({
     'month',
     'week',
   ].includes(type);
-  const controlDir = dir ?? (isDateTimeControl ? 'ltr' : undefined);
-  const controlLang = isDateTimeControl ? 'en-GB' : undefined;
 
   const describedBy = [
     helperText && helperId,
@@ -118,8 +114,7 @@ function FormField({
     disabled,
     readOnly,
     autoComplete,
-    dir: controlDir,
-    lang: controlLang,
+    dir,
     'aria-invalid': hasError || undefined,
     'aria-describedby': describedBy,
   };
@@ -146,7 +141,7 @@ function FormField({
         <div className="pg-form-field__content">
           <div
             className="pg-form-field__input-wrap"
-            dir={controlDir}
+            dir={dir}
           >
             {isSelect ? (
               <select {...controlProps}>
@@ -160,6 +155,11 @@ function FormField({
               <textarea
                 {...controlProps}
                 rows={rows}
+              />
+            ) : isDateTimeControl ? (
+              <DateInput
+                {...controlProps}
+                type={type}
               />
             ) : (
               <input

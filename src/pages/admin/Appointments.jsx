@@ -5,6 +5,7 @@ import { faEye, faPen, faPlus, faTrashCan } from '@fortawesome/free-solid-svg-ic
 import ActionsMenu from '../../components/shared/ActionsMenu/ActionsMenu.jsx';
 import Avatar from '../../components/shared/Avatar/Avatar.jsx';
 import Button from '../../components/shared/Button/Button.jsx';
+import DateInput from '../../components/shared/DateInput/DateInput.jsx';
 import FilterSelect from '../../components/shared/FilterSelect/FilterSelect.jsx';
 import FormField from '../../components/shared/FormField/FormField.jsx';
 import Modal from '../../components/shared/Modal/Modal.jsx';
@@ -308,13 +309,9 @@ function AdminAppointments() {
               })),
             ]}
           />
-          {/* Pinned direction and language: Chrome mobile reorders a date
-              field's segments when the page direction changes. */}
-          <input
+          <DateInput
             type="date"
             className="admin-date"
-            dir="ltr"
-            lang="en-GB"
             value={filters.date}
             onChange={(e) => update({ date: e.target.value })}
             aria-label={t('admin.appointments.form.date')}
