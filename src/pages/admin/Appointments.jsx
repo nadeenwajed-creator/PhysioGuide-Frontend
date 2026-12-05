@@ -308,9 +308,13 @@ function AdminAppointments() {
               })),
             ]}
           />
+          {/* Pinned direction and language: Chrome mobile reorders a date
+              field's segments when the page direction changes. */}
           <input
             type="date"
             className="admin-date"
+            dir="ltr"
+            lang="en-GB"
             value={filters.date}
             onChange={(e) => update({ date: e.target.value })}
             aria-label={t('admin.appointments.form.date')}

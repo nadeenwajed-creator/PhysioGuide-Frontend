@@ -63,6 +63,21 @@ function FormField({
   const inputType =
     hasPasswordToggle && passwordVisible ? 'text' : type;
 
+  // Native date and time controls lay their day/month/year segments out from
+  // the direction and language they inherit. Left to inherit the page's, Chrome
+  // on mobile reorders those segments when the app switches between Arabic
+  // (rtl) and English (ltr) - the same date reads 06/08/2000 or 062000/08/.
+  // Pinning them keeps the field identical in both languages.
+  const isDateTimeControl = [
+    'date',
+    'time',
+    'datetime-local',
+    'month',
+    'week',
+  ].includes(type);
+  const controlDir = dir ?? (isDateTimeControl ? 'ltr' : undefined);
+  const controlLang = isDateTimeControl ? 'en-GB' : undefined;
+
   const describedBy = [
     helperText && helperId,
     hasError && errorId,
@@ -103,7 +118,8 @@ function FormField({
     disabled,
     readOnly,
     autoComplete,
-    dir,
+    dir: controlDir,
+    lang: controlLang,
     'aria-invalid': hasError || undefined,
     'aria-describedby': describedBy,
   };
@@ -130,7 +146,7 @@ function FormField({
         <div className="pg-form-field__content">
           <div
             className="pg-form-field__input-wrap"
-            dir={dir}
+            dir={controlDir}
           >
             {isSelect ? (
               <select {...controlProps}>

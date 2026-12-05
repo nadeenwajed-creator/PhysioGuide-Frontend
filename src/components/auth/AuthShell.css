@@ -115,16 +115,17 @@
 
     inline-size: auto;
     max-inline-size: calc(100vw - 24px);
-    min-block-size: 44px;
+    min-block-size: 33px;
 
-    padding: 8px 12px;
+    padding: 0px 6px;
     justify-content: center;
 
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+
   }
-  .auth-shell__back-label { white-space: nowrap; }
+  .auth-shell__back-label { white-space: nowrap; font-size: 12px; font-weight: 600; }
   .auth-shell__panel,
   .auth-shell:dir(rtl) .auth-shell__panel,
   .auth-shell--signup .auth-shell__panel,
