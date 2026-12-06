@@ -622,7 +622,8 @@ export function toAdminDashboard(body) {
       num(value)
     ),
     health: {
-      percent: num(body?.health?.percent),
+      // null means "no resolved appointment yet" and must render as N/A, not 0%.
+      percent: num(body?.health?.percent, null),
       approvalResponse: body?.health?.approvalResponse ?? null,
       // null means "no reviews yet" and must not render as a 0.0 score.
       satisfaction: body?.health?.satisfaction == null ? null : num(body.health.satisfaction),

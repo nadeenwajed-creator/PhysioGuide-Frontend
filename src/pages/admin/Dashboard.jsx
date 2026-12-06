@@ -18,8 +18,18 @@ import { QueryState } from './AdminUI.jsx';
 import { activityPath } from './activityLinks.js';
 import './Dashboard.css';
 
-// One KPI card with its icon, value, change and chart.
-function MetricCard({ icon, label, value, change, chart }) {
+// One KPI card with its icon, value, change and chart. The change badge is a
+// month-over-month comparison, so a flat 0% stays neutral and shows no arrow.
+function MetricCard({ icon, label, value, change, changeHint, chart }) {
+  const hasChange = change !== null && change !== undefined && Number.isFinite(Number(change));
+  const direction = !hasChange || Number(change) === 0 ? 'flat' : Number(change) > 0 ? 'up' : 'down';
+  const modifier =
+    direction === 'down'
+      ? ' admin-metric-card__badge--down'
+      : direction === 'flat'
+        ? ' admin-metric-card__badge--flat'
+        : '';
+
   return (
     <div className="admin-metric-card">
       <div className="admin-metric-card__header">
@@ -27,12 +37,12 @@ function MetricCard({ icon, label, value, change, chart }) {
           <span className="admin-metric-card__label">{label}</span>
           <div className="admin-metric-card__value-row">
             <strong className="admin-metric-card__value">{value}</strong>
-            {change !== null && change !== undefined && (
-              <span
-                className={`admin-metric-card__badge${change < 0 ? ' admin-metric-card__badge--down' : ''}`}
-              >
-                <FontAwesomeIcon icon={change < 0 ? faArrowDown : faArrowUp} />
-                {`${change > 0 ? '+' : ''}${change}%`}
+            {hasChange && (
+              <span className={`admin-metric-card__badge${modifier}`} title={changeHint}>
+                {direction !== 'flat' && (
+                  <FontAwesomeIcon icon={direction === 'down' ? faArrowDown : faArrowUp} />
+                )}
+                {`${Number(change) > 0 ? '+' : ''}${change}%`}
               </span>
             )}
           </div>
@@ -47,14 +57,15 @@ function MetricCard({ icon, label, value, change, chart }) {
 }
 
 // Every sparkline plots the metric's real monthly series. The peak month fills
-// the box so the shape stays readable whatever the absolute numbers are.
+// the box so the shape stays readable whatever the absolute numbers are; each
+// month keeps a thin baseline bar, so an empty month still draws its line.
 function MiniBarChart({ values = [] }) {
   const peak = Math.max(1, ...values);
   const step = 100 / Math.max(1, values.length);
   return (
     <svg className="admin-mini-chart" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
       {values.map((value, index) => {
-        const height = Math.max(1, (value / peak) * 26);
+        const height = Math.max(2, (Math.max(0, value) / peak) * 26);
         return (
           <rect
             key={index}
@@ -95,23 +106,45 @@ function AdminDashboard() {
   const data = state.data;
   const monthly = data?.monthly ?? [];
 
-  // The bar plot scales to however many months the payload returns.
+  // The bar plot scales to however many months the payload returns. Months
+  // without bookings keep their real zero, so no artificial bar is drawn.
   const plotWidth = 340;
   const step = plotWidth / Math.max(1, monthly.length);
-  const peak = Math.max(1, ...monthly);
+  const peak = Math.max(0, ...monthly);
 
-  // Activity timestamps read as relative times while they are recent.
+  // Activity timestamps read as relative times while they are recent: under a
+  // minute is "Just now", then whole minutes, then whole hours; older entries
+  // fall back to a plain date.
   const activityTime = (value) => {
     if (!value) return '';
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return String(value);
-    const hours = Math.round((now - date.getTime()) / 3600000);
-    if (hours < 48) return t('admin.dashboard.hoursAgo', { count: Math.max(1, hours) });
+    // A timestamp slightly in the future still reads as "Just now".
+    const minutes = Math.floor(Math.max(0, now - date.getTime()) / 60000);
+    if (minutes < 1) return t('admin.dashboard.justNow');
+    if (minutes < 60) {
+      return minutes === 1
+        ? t('admin.dashboard.minutesAgoOne', { count: minutes })
+        : t('admin.dashboard.minutesAgo', { count: minutes });
+    }
+    const hours = Math.floor(minutes / 60);
+    if (hours < 48) {
+      return hours === 1
+        ? t('admin.dashboard.hoursAgoOne', { count: hours })
+        : t('admin.dashboard.hoursAgo', { count: hours });
+    }
     return formatDate(String(value), language);
   };
 
   const approvalResponse = data?.health?.approvalResponse;
   const satisfaction = data?.health?.satisfaction;
+
+  // The API sends null when no appointment has been resolved yet (completed,
+  // cancelled or rejected), which is not the same as a real 0% completion.
+  const healthPercent = data?.health?.percent;
+  const hasCompletionRate = typeof healthPercent === 'number' && Number.isFinite(healthPercent);
+  const completionRate = hasCompletionRate ? Math.min(100, Math.max(0, healthPercent)) : 0;
+  const changeHint = t('admin.dashboard.changeNote');
 
   return (
     <div className="admin-dashboard">
@@ -131,6 +164,7 @@ function AdminDashboard() {
             label={t("admin.dashboard.activeCenters")}
             value={number.format(data?.metrics?.centers?.value ?? 0)}
             change={data?.metrics?.centers?.change}
+            changeHint={changeHint}
             chart={<MiniBarChart values={data?.metrics?.centers?.series} />}
           />
           <MetricCard
@@ -138,6 +172,7 @@ function AdminDashboard() {
             label={t("admin.dashboard.registeredPatients")}
             value={number.format(data?.metrics?.patients?.value ?? 0)}
             change={data?.metrics?.patients?.change}
+            changeHint={changeHint}
             chart={<MiniBarChart values={data?.metrics?.patients?.series} />}
           />
           <MetricCard
@@ -145,25 +180,27 @@ function AdminDashboard() {
             label={t("admin.dashboard.physiotherapists")}
             value={number.format(data?.metrics?.therapists?.value ?? 0)}
             change={data?.metrics?.therapists?.change}
+            changeHint={changeHint}
             chart={<MiniBarChart values={data?.metrics?.therapists?.series} />}
           />
         </div>
+        <p className="admin-dashboard__note">{changeHint}</p>
 
         <div className="admin-dashboard__grid">
           <Panel
-            title={t("admin.dashboard.appointmentOverview")}
+            title={t("admin.dashboard.monthlyBookings")}
             className="admin-panel"
           >
             <div className="admin-panel__header-actions">
               <FilterSelect
                 value={year}
                 onChange={setYear}
-                ariaLabel={t("admin.dashboard.appointmentOverview")}
+                ariaLabel={t("admin.dashboard.monthlyBookings")}
                 options={yearOptions}
               />
             </div>
             <div className="admin-chart">
-              <svg viewBox="0 0 400 200" aria-label="Monthly bookings chart">
+              <svg viewBox="0 0 400 200" aria-label={t("admin.dashboard.monthlyBookings")}>
                 <g stroke="var(--color-border)" strokeWidth="1">
                   {[40, 80, 120, 160].map((y) => (
                     <line key={y} x1="40" y1={y} x2="380" y2={y} />
@@ -171,7 +208,9 @@ function AdminDashboard() {
                 </g>
                 <g fill="var(--color-primary)" opacity="0.8">
                   {monthly.map((value, idx) => {
-                    const height = Math.max(2, (value / peak) * 140);
+                    // Zero bookings draw no bar; the axis and labels stay.
+                    const height = peak > 0 ? (Math.max(0, value) / peak) * 140 : 0;
+                    if (height <= 0) return null;
                     const width = step * 0.6;
                     const x = 40 + step * idx + step * 0.2;
                     return (
@@ -208,7 +247,7 @@ function AdminDashboard() {
           >
             <div className="admin-health">
               <div className="admin-health__circle">
-                <svg viewBox="0 0 42 42">
+                <svg viewBox="0 0 42 42" role="img" aria-label={t("admin.dashboard.completionRate")}>
                   <circle
                     cx="21"
                     cy="21"
@@ -217,28 +256,32 @@ function AdminDashboard() {
                     stroke="var(--color-border)"
                     strokeWidth="3"
                   />
-                  <circle
-                    cx="21"
-                    cy="21"
-                    r="15.91549430918954"
-                    fill="transparent"
-                    stroke="var(--color-success)"
-                    strokeWidth="3"
-                    strokeDasharray={`${data?.health?.percent ?? 0} ${
-                      100 - (data?.health?.percent ?? 0)
-                    }`}
-                    strokeDashoffset="25"
-                    strokeLinecap="round"
-                  />
+                  {hasCompletionRate && completionRate > 0 && (
+                    <circle
+                      cx="21"
+                      cy="21"
+                      r="15.91549430918954"
+                      fill="transparent"
+                      stroke="var(--color-primary)"
+                      strokeWidth="3"
+                      strokeDasharray={`${completionRate} ${100 - completionRate}`}
+                      strokeDashoffset="25"
+                      strokeLinecap="round"
+                    />
+                  )}
                 </svg>
                 <div className="admin-health__circle-text">
-                  <strong>{`${data?.health?.percent ?? 0}%`}</strong>
-                  <span>{t("admin.dashboard.healthy")}</span>
+                  <strong>
+                    {hasCompletionRate
+                      ? `${completionRate}%`
+                      : t("admin.dashboard.notAvailable")}
+                  </strong>
+                  <span>{t("admin.dashboard.completionRate")}</span>
                 </div>
               </div>
               <div className="admin-health__metrics">
                 <div>
-                  <span>{t("admin.dashboard.approvalResponse")}</span>
+                  <span>{t("admin.dashboard.averageReviewTime")}</span>
                   <strong>
                     {approvalResponse == null
                       ? "—"

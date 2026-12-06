@@ -67,10 +67,10 @@ function AdminActivity() {
                     <td>
                       <div className="admin-activity__record">
                         <strong>{entry.subject || '—'}</strong>
-                        <span>
+                        {/* <span>
                           {entry.detail ? `${entry.detail} · ` : ''}
                           {entry.relatedId ? `#${entry.relatedId}` : ''}
-                        </span>
+                        </span> */}
                       </div>
                     </td>
                     <td>{when(entry.at)}</td>

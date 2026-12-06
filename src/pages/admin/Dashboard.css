@@ -26,6 +26,13 @@
   gap: 16px;
 }
 
+/* Explains that the KPI percentages are month-over-month comparisons. */
+.admin-dashboard__note {
+  margin: -12px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
 .admin-metric-card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -84,6 +91,12 @@
 .admin-metric-card__badge--down {
   color: var(--color-danger);
   background: var(--color-danger-bg);
+}
+
+/* A 0% change is neither growth nor decline. */
+.admin-metric-card__badge--flat {
+  color: var(--color-text-secondary);
+  background: var(--color-bg-light);
 }
 
 .admin-metric-card__icon {
@@ -167,8 +180,8 @@
 
 .admin-health__circle {
   position: relative;
-  width: 160px;
-  height: 160px;
+  width: 200px;
+  height: 200px;
 }
 
 .admin-health__circle svg {
@@ -184,6 +197,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 4px;
+  padding: 0 26px;
+  text-align: center;
 }
 
 .admin-health__circle-text strong {
@@ -193,6 +209,8 @@
 
 .admin-health__circle-text span {
   color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.3;
 }
 
 .admin-health__metrics {
