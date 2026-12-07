@@ -27,10 +27,9 @@ function Appointments() {
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState({ therapist: '', service: '', sort: 'asc' });
   const [status, setStatus] = useState('all');
-  const [month, setMonth] = useState(
-    params.get('date')?.slice(0, 7) ||
-      (params.get('period') === 'upcoming' ? '' : data.today.slice(0, 7)),
-  );
+  // No month is preselected: an appointment booked for a later month or year
+  // must show in the list instead of being hidden by a current-month default.
+  const [month, setMonth] = useState(params.get('date')?.slice(0, 7) || '');
   const [form, setForm] = useState(null);
   const [change, setChange] = useState(null);
   const filtered = data.appointments.filter((item) => {
