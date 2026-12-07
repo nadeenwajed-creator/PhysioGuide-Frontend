@@ -92,7 +92,14 @@ function Details({ state, center, person }) {
           <p className="pd-eyebrow">{name(person.specialty)}</p>
           <h1>{name(person.name)}</h1>
           <div className="pd-rating">
-            {Number.isFinite(person.rating) && <RatingStars rating={person.rating} showValue />}
+            {Number.isFinite(person.rating)
+              ? <RatingStars rating={person.rating} showValue />
+              : <span>{t('noRating')}</span>}
+            {Number.isFinite(person.completedSessions) && <span>
+              {t('completedAppointments', {
+                count: person.completedSessions
+              })}
+            </span>}
             {Number.isFinite(person.experience) && <span>
               {t('experience', {
                 count: person.experience

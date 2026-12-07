@@ -376,6 +376,5 @@ export function matchingCenters(centers, care, {
     };
   }).filter(center => center.matchingServices.length > 0)
     .filter((center, index, list) => list.findIndex(c => c.id === center.id) === index)
-    .sort((a, b) => b.matchScore - a.matchScore || (b.rating ?? 0) - (a.rating ?? 0))
-    .slice(0, 2);
+    .sort((a, b) => b.matchScore - a.matchScore || (b.rating ?? 0) - (a.rating ?? 0));
 }

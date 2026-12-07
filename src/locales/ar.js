@@ -1044,6 +1044,7 @@ const ar = {
   "patientDiscovery.reviewCount": "{count} تقييمات",
   "patientDiscovery.minutes": "{count} دقيقة",
   "patientDiscovery.experience": "{count} سنوات خبرة",
+  "patientDiscovery.completedAppointments": "{count} موعد مكتمل",
   "patientDiscovery.specializes": "متخصص في",
   "patientDiscovery.message": "مراسلة المعالج",
   "patientDiscovery.available": "المواعيد المتاحة",

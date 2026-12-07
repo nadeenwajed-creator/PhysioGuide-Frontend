@@ -1044,6 +1044,7 @@ const en = {
   "patientDiscovery.reviewCount": "{count} reviews",
   "patientDiscovery.minutes": "{count} minutes",
   "patientDiscovery.experience": "{count} years experience",
+  "patientDiscovery.completedAppointments": "{count} completed appointments",
   "patientDiscovery.specializes": "Specializes in",
   "patientDiscovery.message": "Message Therapist",
   "patientDiscovery.available": "Available Appointments",

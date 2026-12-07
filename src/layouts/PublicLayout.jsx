@@ -25,10 +25,11 @@ function PublicLayout() {
         : pathname.endsWith('/signup') ? 'auth.createAccount'
           : isKnownPage ? 'auth.signIn' : 'error.notFound.title');
 
-  // Updates the title for the current page and language.
+  // Updates the title for the current page and language; the landing page
+  // keeps just the app name.
   useEffect(() => {
-    document.title = `${t(titleKey)} | PhysioGuide`;
-  }, [t, titleKey]);
+    document.title = pathname === '/' ? 'PhysioGuide' : `${t(titleKey)} | PhysioGuide`;
+  }, [t, titleKey, pathname]);
 
   return (
     <div className="public-layout">

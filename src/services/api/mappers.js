@@ -468,7 +468,8 @@ export function toTherapistWorkspace(body, preferences, conversations, viewer) {
       availability: therapist.availability,
       status: therapist.isActive === false ? 'inactive' : 'active',
       serviceIds: therapist.serviceIds || [],
-      rating: 0,
+      rating: Number(therapist.rating) || 0,
+      completedSessions: Number(therapist.completedSessions) || 0,
     }],
     services: (body?.services || []).map((item) => ({
       ...item,

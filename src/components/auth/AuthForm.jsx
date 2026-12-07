@@ -52,12 +52,20 @@ function currentTheme() {
   return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 }
 
-// GIS button options for a theme: `filled_black` is Google's dark button.
-function googleButtonOptions(theme) {
+// Language of the document right now. The Google button is an iframe the app's
+// own strings cannot reach, so its label language follows the page language.
+function currentLocale() {
+  return document.documentElement.lang === 'ar' ? 'ar' : 'en';
+}
+
+// GIS button options for a theme and locale: `filled_black` is Google's dark
+// button, and `locale` draws the label in the page language.
+function googleButtonOptions(theme, locale) {
   return {
     theme: theme === 'dark' ? 'filled_black' : 'outline',
     size: 'large',
     text: 'continue_with',
+    locale,
   };
 }
 
@@ -249,7 +257,7 @@ function AuthForm({ role, mode }) {
         googleButtonRef.current.innerHTML = '';
         google.accounts.id.renderButton(
           googleButtonRef.current,
-          googleButtonOptions(currentTheme())
+          googleButtonOptions(currentTheme(), currentLocale())
         );
         setGoogleFailed(false);
       } catch {
@@ -272,9 +280,10 @@ function AuthForm({ role, mode }) {
     // authMode is a module constant (API vs demo) and never changes.
   }, [role, googleFlowRestart]);
 
-  // A rendered Google button lives in an iframe that cannot be restyled, so the
-  // document's theme attribute is watched and the button redrawn with the
-  // matching GIS theme. The challenge and its nonce stay untouched.
+  // A rendered Google button lives in an iframe that cannot be restyled or
+  // retranslated, so the document's theme and language attributes are watched
+  // and the button redrawn with the matching GIS theme and locale. The
+  // challenge and its nonce stay untouched.
   useEffect(() => {
     function redrawGoogleButton() {
       const container = googleButtonRef.current;
@@ -283,14 +292,14 @@ function AuthForm({ role, mode }) {
       container.innerHTML = '';
       google.accounts.id.renderButton(
         container,
-        googleButtonOptions(currentTheme())
+        googleButtonOptions(currentTheme(), currentLocale())
       );
     }
 
     const observer = new MutationObserver(redrawGoogleButton);
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme'],
+      attributeFilter: ['data-theme', 'lang'],
     });
 
     return () => observer.disconnect();
