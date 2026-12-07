@@ -32,6 +32,8 @@ export function addAppointmentAlert(state, appointment, now) {
     type: 'appointmentUpdate',
     titleKey: 'appointmentUpdateTitle',
     messageKey: 'appointmentUpdateBody',
+    // The bell appends it to the localized alert so the patient reads why.
+    reason: appointment.cancellationReason || appointment.rejectionReason || undefined,
     createdAt: now.toISOString(),
     isRead: false,
     target: {

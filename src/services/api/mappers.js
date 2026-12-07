@@ -149,6 +149,9 @@ export function toAppointment(item) {
     duration,
     durationMinutes: duration,
     note: item?.note ?? '',
+    // The reason a centre or an admin typed when cancelling or rejecting it.
+    cancellationReason: label(item?.cancellationReason),
+    rejectionReason: label(item?.rejectionReason),
     therapistName: bilingual(item?.therapistName, item?.therapistNameAr),
     // Only patients can request through the API, so a pending item always
     // came from one; everything else is managed by the centre.
@@ -291,6 +294,13 @@ function notificationTarget(notification) {
   }
 }
 
+// The API bakes a cancellation reason into the notification text; keep it as a
+// field too so the localized bell copy can still show it.
+function notificationReason(message) {
+  const match = typeof message === 'string' ? /Reason:\s*(.+)$/.exec(message.trim()) : null;
+  return match ? match[1].trim() : undefined;
+}
+
 // One notification row with the type and tone the bell reads.
 export function toNotification(notification) {
   return {
@@ -298,6 +308,7 @@ export function toNotification(notification) {
     type: notification.type,
     title: notification.title,
     message: notification.message,
+    reason: notification.reason ?? notificationReason(notification.message),
     isRead: Boolean(notification.isRead),
     createdAt: notification.date ?? notification.createdAt ?? null,
     relatedId: notification.relatedId ?? null,

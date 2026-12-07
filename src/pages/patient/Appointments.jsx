@@ -215,6 +215,18 @@ export default function Appointments() {
                 <RecordStatus value={detail.status} />
               </dd>
             </div>
+            {(detail.cancellationReason || detail.rejectionReason) && (
+              <div>
+                <dt>
+                  {tr(
+                    detail.cancellationReason
+                      ? "cancellationReason"
+                      : "rejectionReason"
+                  )}
+                </dt>
+                <dd>{detail.cancellationReason || detail.rejectionReason}</dd>
+              </div>
+            )}
           </dl>
         </Modal>
       )}

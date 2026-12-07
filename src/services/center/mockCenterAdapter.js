@@ -375,8 +375,8 @@ export function createMockCenterAdapter(seed, { store, now = () => new Date(), r
       emit();
       return clone(record);
     },
-    // Changes the status of one appointment.
-    async updateAppointmentStatus(actor, id, status) {
+    // Changes the status of one appointment, keeping the cancel reason.
+    async updateAppointmentStatus(actor, id, status, reason) {
       requireCenter(actor);
       const appointment = find('appointments', id);
       const allowed = {
@@ -389,6 +389,7 @@ export function createMockCenterAdapter(seed, { store, now = () => new Date(), r
       if (appointment.status === 'pending' && appointment.origin !== 'patient') fail('closedAppointment');
       if (status === 'confirmed') validateAppointment(appointment, id);
       appointment.status = status;
+      appointment.cancellationReason = status === 'cancelled' ? clean(reason) : null;
       addAppointmentAlert(state, appointment, now());
       emit();
       return clone(appointment);

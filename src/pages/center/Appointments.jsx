@@ -1,6 +1,6 @@
 // Center appointment management: tabs, status changes, details and reviews.
 
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { faPlus } from '@fortawesome/free-solid-svg-icons';
 import Button from '../../components/shared/Button/Button.jsx';
@@ -129,12 +129,16 @@ function Appointments() {
           title={tr('changeAppointmentStatus')}
           description={tr('statusChangeHelp', { status: tr(change.nextStatus) })}
           danger={change.nextStatus === 'cancelled'}
+          reasonLabel={
+            change.nextStatus === 'cancelled' ? tr('cancelReason') : undefined
+          }
           onClose={() => setChange(null)}
-          onConfirm={async () => {
+          onConfirm={async (reason) => {
             await updateAppointmentStatus(
               actor,
               change.appointment.id,
               change.nextStatus,
+              reason,
             );
             notify(tr('saved'));
           }}

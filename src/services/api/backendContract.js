@@ -520,6 +520,7 @@ export const adminOperations = {
         endDateTime: values.endDateTime || null,
         status: values.status,
         patientNotes: values.patientNotes,
+        reason: values.reason || null,
       },
     }),
     response: resolved((body) => body || {}),
@@ -1230,10 +1231,12 @@ export const centerOperations = {
   },
 
   updateAppointmentStatus: {
-    request: (_actor, id, status) => ({
+    request: (_actor, id, status, reason) => ({
       method: 'PUT',
       path: `${CENTER_WORKSPACE}/appointments/${id}/status`,
-      data: { status: map.statusToApi(status) },
+      // The reason is stored with a cancellation so the therapist and patient
+      // read it in their notification and in the appointment details.
+      data: { status: map.statusToApi(status), reason: reason || null },
     }),
     response: resolved(map.toAppointment),
   },

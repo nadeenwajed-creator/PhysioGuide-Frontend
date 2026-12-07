@@ -56,7 +56,12 @@ function AppointmentsTable({
             <small><bdi>{appointment.time}</bdi></small>
           </div>
         </td>
-        <td className="center-table__status" data-label={tr('status')}><div><RecordStatus value={appointment.status} /></div></td>
+        <td className="center-table__status" data-label={tr('status')}><div>
+            <RecordStatus value={appointment.status} />
+            {(appointment.cancellationReason || appointment.rejectionReason) && <small className="center-table__reason">
+              {tr(appointment.cancellationReason ? 'cancellationReason' : 'rejectionReason')}: {appointment.cancellationReason || appointment.rejectionReason}
+            </small>}
+          </div></td>
         <td className="center-table__actions" data-label={tr('actions')}><div className="center-actions">
             {permitted.includes('confirm') && <Button size="sm" onClick={() => onStatus(appointment, 'confirmed')}>{tr('confirm')}</Button>}
             <ActionsMenu items={actions} ariaLabel={`${tr('actions')}: ${name(patient?.name)}`} />

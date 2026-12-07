@@ -320,8 +320,14 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
     therapistId: appointment?.therapistId ?? '',
     serviceId: appointment?.serviceId ?? '',
     status: appointment?.status ?? 'pending',
+    // The note the therapist and the patient see when this appointment is
+    // cancelled or rejected, carried over from the stored row.
+    reason:
+      appointment?.cancellationReason || appointment?.rejectionReason || '',
     notes: appointment?.notes ?? '',
   };
+  // Only a cancelled or rejected appointment asks for a reason.
+  const needsReason = ['cancelled', 'rejected'].includes(form.status);
   // Updates one field of the appointment draft.
   const set = (key, value) => setDraft({ ...form, [key]: value });
 
@@ -367,6 +373,13 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
   // Validates and saves the appointment, reporting errors inline.
   async function submit(event) {
     event.preventDefault();
+    // A cancellation or rejection without its reason would reach the therapist
+    // and the patient empty, so the form refuses it here first.
+    if (needsReason && !form.reason.trim()) {
+      setFields({ reason: 'required' });
+      setError('');
+      return;
+    }
     setSaving(true);
     setError('');
     setFields({});
@@ -386,6 +399,7 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
         startDateTime: start,
         endDateTime: end,
         status: form.status,
+        reason: needsReason ? form.reason.trim() : null,
         patientNotes: form.notes,
       });
       onSaved();
@@ -466,6 +480,22 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
           )}
           disabled={saving}
         />
+        {needsReason && (
+          <FormField
+            label={t(
+              form.status === 'rejected'
+                ? 'admin.records.rejectReason'
+                : 'admin.records.cancelReason'
+            )}
+            as="textarea"
+            required
+            helperText={t('admin.records.reasonHelp')}
+            error={fields.reason ? fieldMessage(t, fields.reason) : undefined}
+            value={form.reason}
+            onChange={(value) => set('reason', value)}
+            disabled={saving}
+          />
+        )}
         <FormField
           label={t('admin.records.notes')}
           as="textarea"

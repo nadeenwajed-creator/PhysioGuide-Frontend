@@ -26,6 +26,7 @@ const copy = {
   'patientDiscovery.suggestedSpecialty': ['Suggested: {specialty}', 'المقترح: {specialty}'],
   'center.therapistNotifications.appointmentUpdateTitle': ['Appointment updated', 'تحديث الموعد'],
   'center.therapistNotifications.appointmentUpdateBody': ['Your appointment details or status have changed.', 'تغيّرت تفاصيل موعدك أو حالته.'],
+  'center.therapistNotifications.reason': ['Reason: {reason}', 'السبب: {reason}'],
   'center.therapistNotifications.appointmentReminderTitle': ['Upcoming appointment', 'موعد قادم'],
   'center.therapistNotifications.appointmentReminderBody': ['You have a confirmed appointment within the next 24 hours.', 'لديك موعد مؤكد خلال الساعات الأربع والعشرين القادمة.'],
   'center.therapistNotifications.appointmentRequestTitle': ['New appointment request', 'طلب موعد جديد'],

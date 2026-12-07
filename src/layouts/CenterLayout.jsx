@@ -196,10 +196,15 @@ function CenterLayout({ portal = 'center' }) {
       } else if (item.type === 'patient') {
         to = '/center/patients';
       }
+      // A cancellation or rejection reason belongs in the notification: the API
+      // sends it inside its message, demo alerts keep it as a field.
+      const reason = item.reason || item.cancellationReason || item.rejectionReason;
       return {
         ...item,
         title: base ? tr(`therapistNotifications.${base}Title`) : name(item.title),
-        message: base ? tr(`therapistNotifications.${base}Body`) : name(item.message),
+        message: base
+          ? `${tr(`therapistNotifications.${base}Body`)}${reason ? ` ${tr('therapistNotifications.reason', { reason })}` : ''}`
+          : name(item.message),
         to,
       };
     });
