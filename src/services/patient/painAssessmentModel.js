@@ -172,15 +172,28 @@ export function careMatchKey(code) {
   return careMatch[code] || 'musculoskeletal';
 }
 
-// Care categories implied by the result and the answers.
+// Care categories that suit each reported area. An answer that mixes regions is
+// filed by the API under one general care code, so the regions themselves pick
+// the services that treat them.
+const areaCareKeys = {
+  neck: ['back'],
+  upper_back: ['back'],
+  lower_back: ['back'],
+  shoulder: ['upperLimb'],
+  arm_hand: ['upperLimb'],
+  hip: ['lowerLimb'],
+  knee: ['lowerLimb', 'knee'],
+  leg_foot: ['lowerLimb']
+};
+
+// Care categories implied by the suggested care and by every reported area.
 export function matchingCareKeys(result, state) {
   const keys = new Set();
   const mapped = careMatchKey(result?.suggestedCare?.code);
   if (mapped) keys.add(mapped);
-  if (state?.painAreas?.every(area => ['neck', 'upper_back', 'lower_back'].includes(area)) && state.painAreas.length) {
-    keys.add('back');
+  for (const area of Array.isArray(state?.painAreas) ? state.painAreas : []) {
+    for (const key of areaCareKeys[area] || []) keys.add(key);
   }
-  if (state?.painAreas?.length === 1 && state.painAreas[0] === 'knee') keys.add('knee');
   return [...keys];
 }
 
@@ -353,6 +366,8 @@ export function matchingCenters(centers, care, {
   // named for the category outrank ones that only belong to a suitable
   // specialty, so the three chips under a centre are the closest matches.
   const scoreService = (service) => keys.reduce((best, key) => Math.max(best, serviceMatchScore(service, `care:${key}`)), 0);
+  // Closest service a centre offers for the assessed care categories.
+  const bestMatchScore = (center) => Math.max(0, ...(center.matchingServices || []).map(scoreService));
   return (Array.isArray(centers) ? centers : []).filter(c => c && c.id
       && (allowMock && c.dataSource === 'mock'
       || c.id !== 'center-demo' && c.isDemo !== true && c.isMock !== true && c.dataSource !== 'mock')
@@ -376,5 +391,10 @@ export function matchingCenters(centers, care, {
     };
   }).filter(center => center.matchingServices.length > 0)
     .filter((center, index, list) => list.findIndex(c => c.id === center.id) === index)
-    .sort((a, b) => b.matchScore - a.matchScore || (b.rating ?? 0) - (a.rating ?? 0));
+    // The closest single service ranks first: several generic hits must not
+    // outrank the centre whose service is named for the assessed care, then the
+    // total fit decides, then the rating. The chips lead with that service.
+    .sort((a, b) => bestMatchScore(b) - bestMatchScore(a)
+      || b.matchScore - a.matchScore
+      || (b.rating ?? 0) - (a.rating ?? 0));
 }

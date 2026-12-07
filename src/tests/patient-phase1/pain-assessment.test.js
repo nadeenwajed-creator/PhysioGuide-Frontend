@@ -93,11 +93,11 @@ test('entire assessment completes and calculates care with network and storage f
   } finally { globalThis.fetch = previousFetch; }
 });
 
-test('center matching requires genuine source, explicit Palestinian city and offered service; caps at two', () => {
+test('center matching requires genuine source, explicit Palestinian city and offered service; returns every match', () => {
   // Center fixture used by the care-matching tests.
   const fixture = id => ({ id, name: { en: 'Test fixture' }, city: { en: 'Ramallah' }, services: [{ id: 's', name: { en: 'Knee Rehabilitation' } }] });
   const centers = [fixture('center-demo'), { ...fixture('outside'), city: 'Riyadh' }, { ...fixture('unknown'), city: null }, { ...fixture('inactive'), status: 'inactive' }, { ...fixture('wrong-service'), services: [{ id: 's', name: 'Pediatric Physiotherapy' }] }, fixture('test-a'), fixture('test-b'), fixture('test-c')];
-  assert.deepEqual(matchingCenters(centers, 'knee').map(c => c.id), ['test-a', 'test-b']);
+  assert.deepEqual(matchingCenters(centers, 'knee').map(c => c.id), ['test-a', 'test-b', 'test-c']);
   assert.deepEqual(matchingCenters(null, 'knee'), []);
   assert.deepEqual(matchingCenters(centers, 'postsurgery'), []);
   assert.equal(matchingCenters([fixture('test-a'), fixture('test-a')], 'knee').length, 1);

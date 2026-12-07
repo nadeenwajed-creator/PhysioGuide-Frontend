@@ -12,10 +12,16 @@ export const normalizeSpecialty = value => String(value ?? '')
   .replace(/[أإآ]/g, 'ا')
   .replace(/[^\p{L}\p{N}]+/gu, ' ')
   .trim();
+// Names a service can carry for each care category. A service named with one of
+// them is a direct match; centres assign those names freely, so the catalogue in
+// use (General, Musculoskeletal, Sports, Neurological, Post-Surgical, Pediatric,
+// Hand, Geriatric… physiotherapy) is listed instead of one clinic's wording.
 export const careCategories = {
   general: [
     'General Physiotherapy',
     'Musculoskeletal Physiotherapy',
+    'Physical Therapy',
+    'General Rehabilitation',
     'العلاج الطبيعي العام',
     'العلاج الطبيعي العضلي الهيكلي'
   ],
@@ -24,8 +30,12 @@ export const careCategories = {
     'Manual Therapy',
     'Orthopedic Physiotherapy',
     'Orthopaedic Physiotherapy',
+    'Sports Physiotherapy',
+    'Sports Injury',
     'العلاج اليدوي',
-    'العلاج الطبيعي العضلي الهيكلي'
+    'العلاج الطبيعي العضلي الهيكلي',
+    'العلاج الطبيعي الرياضي',
+    'إصابات الرياضة'
   ],
   back: [
     'Back Pain Treatment',
@@ -34,105 +44,137 @@ export const careCategories = {
     'Back and Spine Physiotherapy',
     'Spinal Physiotherapy',
     'Neck and Back Physiotherapy',
+    'Back & Neck Pain Therapy',
+    'Back and Neck Pain Therapy',
+    'Neck Pain Treatment',
+    'Spinal Rehabilitation',
     'علاج آلام الظهر',
     'علاج الظهر والعمود الفقري',
-    'العلاج الطبيعي للرقبة والظهر'
+    'العلاج الطبيعي للرقبة والظهر',
+    'علاج آلام الرقبة والظهر'
   ],
-  knee: ['Knee Rehabilitation', 'Knee Physiotherapy', 'تأهيل الركبة'],
+  knee: [
+    'Knee Rehabilitation',
+    'Knee Physiotherapy',
+    'Knee Pain Treatment',
+    'تأهيل الركبة',
+    'علاج الركبة'
+  ],
   postsurgery: [
     'Post-Surgery Rehabilitation',
+    'Post-Surgery Rehab',
     'Post-Surgery Recovery',
     'Postoperative Rehabilitation',
     'Post-Surgical Rehabilitation',
-    'التأهيل بعد الجراحة'
+    'Rehabilitation After Surgery',
+    'التأهيل بعد الجراحة',
+    'تأهيل ما بعد العمليات'
   ],
   persistent: [
     'Persistent Pain Physiotherapy',
     'Pain Management Physiotherapy',
-    'العلاج الطبيعي للألم المستمر'
+    'Chronic Pain Physiotherapy',
+    'Pain Management',
+    'العلاج الطبيعي للألم المستمر',
+    'علاج الألم المزمن'
   ],
   upperLimb: [
     'Upper Limb Physiotherapy',
+    'Upper Limb Rehabilitation',
     'Manual Therapy',
+    'Hand Therapy',
+    'Hand Physiotherapy',
+    'Shoulder Rehabilitation',
     'العلاج الطبيعي للطرف العلوي',
-    'العلاج اليدوي'
+    'العلاج اليدوي',
+    'علاج اليد',
+    'تأهيل الكتف'
   ],
   lowerLimb: [
     'Lower Limb Physiotherapy',
+    'Lower Limb Rehabilitation',
     'Knee Rehabilitation',
     'Knee Physiotherapy',
+    'Gait Training',
+    'Foot and Ankle Physiotherapy',
+    'Hip Rehabilitation',
     'تأهيل الركبة',
-    'العلاج الطبيعي للطرف السفلي'
+    'العلاج الطبيعي للطرف السفلي',
+    'تدريب المشي',
+    'تأهيل الورك'
   ]
 };
 
-// Real centres name their services freely ("Joint Mobilization", "Gait
-// Training"), so a care category also collects the techniques and body areas
-// that suit it plus the catalogue specialties those services belong to. That
-// keeps an assessment pointing at services a clinic actually offers instead of
-// only matching names that happen to equal a category title.
+// Real centres name their services freely ("Joint Mobilization", "Cupping
+// Therapy"), so a care category also collects the techniques, body areas and
+// catalogue specialties that suit it. A service then keeps matching when it is
+// named after the technique or filed under a broader specialty ("Sports
+// Physiotherapy") instead of only when its name equals a category title.
+// Pediatric care is left out on purpose: these five questions come from an adult
+// pain assessment.
 export const careServiceRules = {
   general: {
-    specialties: ['General Physiotherapy'],
-    keywords: ['general', 'joint', 'manual', 'mobility', 'massage', 'rehab', 'مفاصل', 'عام'],
+    specialties: ['General Physiotherapy', 'Musculoskeletal Physiotherapy', 'Geriatric Physiotherapy', 'Cardiopulmonary Physiotherapy'],
+    keywords: ['general', 'joint', 'manual', 'mobility', 'massage', 'rehab', 'sport', 'exercise', 'strength', 'posture', 'cupping', 'wellness', 'assessment', 'مفاصل', 'عام', 'حجامة', 'رياضة', 'تمارين'],
   },
   musculoskeletal: {
-    specialties: ['General Physiotherapy', 'Sports Injury'],
-    keywords: ['muscle', 'joint', 'manual', 'mobility', 'massage', 'rehab', 'عضلي', 'مفاصل'],
+    specialties: ['Musculoskeletal Physiotherapy', 'General Physiotherapy', 'Sports Physiotherapy', 'Sports Injury', 'Orthopedic Physiotherapy', 'Orthopaedic Physiotherapy', 'Hand Therapy', 'Geriatric Physiotherapy'],
+    keywords: ['muscle', 'joint', 'manual', 'mobility', 'massage', 'rehab', 'sport', 'stretch', 'strength', 'posture', 'cupping', 'dry needling', 'taping', 'عضلي', 'مفاصل', 'رياضة', 'حجامة'],
   },
   back: {
-    specialties: ['General Physiotherapy'],
-    keywords: ['joint', 'manual', 'spine', 'back', 'mobility', 'massage', 'ظهر', 'رقبة', 'عمود فقري', 'مفاصل'],
+    specialties: ['Musculoskeletal Physiotherapy', 'General Physiotherapy', 'Spinal Physiotherapy'],
+    keywords: ['back', 'neck', 'spine', 'spinal', 'posture', 'sciatica', 'manual', 'joint', 'mobility', 'massage', 'ظهر', 'رقبة', 'عمود فقري', 'انزلاق', 'مفاصل'],
   },
   knee: {
-    specialties: ['General Physiotherapy', 'Sports Injury'],
-    keywords: ['knee', 'gait', 'joint', 'mobility', 'massage', 'ركبة', 'مشي', 'مفاصل'],
+    specialties: ['Musculoskeletal Physiotherapy', 'Sports Physiotherapy', 'Sports Injury', 'General Physiotherapy'],
+    keywords: ['knee', 'acl', 'meniscus', 'patella', 'gait', 'joint', 'mobility', 'massage', 'ركبة', 'غضروف', 'مشي', 'مفاصل'],
   },
   postsurgery: {
-    specialties: ['General Physiotherapy'],
-    keywords: ['post surgery', 'post operative', 'postoperative', 'post surgical', 'recovery', 'بعد الجراحة'],
+    specialties: ['Post-Surgical Rehabilitation', 'Musculoskeletal Physiotherapy', 'General Physiotherapy', 'Sports Physiotherapy', 'Neurological Rehabilitation'],
+    keywords: ['post surgery', 'post surgical', 'post operative', 'postoperative', 'after surgery', 'recovery', 'rehab after', 'بعد الجراحة', 'ما بعد الجراحة', 'بعد العملية'],
   },
   persistent: {
-    specialties: ['General Physiotherapy', 'Neurological Rehabilitation'],
-    keywords: ['pain', 'manual', 'joint', 'mobility', 'rehab', 'الم', 'مزمن', 'مفاصل'],
+    specialties: ['Musculoskeletal Physiotherapy', 'Neurological Rehabilitation', 'General Physiotherapy', 'Geriatric Physiotherapy'],
+    keywords: ['pain', 'chronic', 'persistent', 'manual', 'joint', 'mobility', 'rehab', 'massage', 'cupping', 'neuro', 'الم', 'مزمن', 'حجامة', 'مفاصل'],
   },
   upperLimb: {
-    specialties: ['General Physiotherapy', 'Sports Injury'],
-    keywords: ['joint', 'manual', 'shoulder', 'massage', 'post surgery', 'كتف', 'ذراع', 'مفاصل'],
+    specialties: ['Hand Therapy', 'Musculoskeletal Physiotherapy', 'Sports Physiotherapy', 'Sports Injury', 'General Physiotherapy'],
+    keywords: ['shoulder', 'upper limb', 'hand', 'wrist', 'elbow', 'grip', 'thumb', 'finger', 'tendon', 'carpal', 'rotator cuff', 'joint', 'manual', 'massage', 'كتف', 'يد', 'ذراع', 'مرفق', 'رسغ', 'مفاصل'],
   },
   lowerLimb: {
-    specialties: ['General Physiotherapy', 'Sports Injury'],
-    keywords: ['gait', 'knee', 'hip', 'leg', 'joint', 'massage', 'ركبة', 'ورك', 'ساق', 'مشي'],
+    specialties: ['Musculoskeletal Physiotherapy', 'Sports Physiotherapy', 'Sports Injury', 'General Physiotherapy', 'Neurological Rehabilitation'],
+    keywords: ['knee', 'hip', 'leg', 'foot', 'ankle', 'heel', 'gait', 'acl', 'thigh', 'calf', 'plantar', 'ركبة', 'ورك', 'ساق', 'قدم', 'كاحل', 'مشي'],
   },
 };
 
-// Every label a service can be matched by.
-const serviceLabels = (service) => [
-  ...labels(service?.name),
-  ...labels(service?.specialty),
-  ...labels(service?.specialtyName),
-];
+// Labels that name the service itself, and labels that name its specialty.
+const serviceNameLabels = (service) => labels(service?.name).map(normalizeSpecialty).filter(Boolean);
+const serviceSpecialtyLabels = (service) => [...labels(service?.specialty), ...labels(service?.specialtyName)]
+  .map(normalizeSpecialty)
+  .filter(Boolean);
 
 // 3 = the service is named for the care category, 2 = its name mentions a
-// symptom/technique that suits the category, 1 = it belongs to a suitable
-// specialty, 0 = unrelated.
+// symptom, body area or technique that suits the category, 1 = it belongs to a
+// suitable specialty, 0 = unrelated. The specialty alone never scores 3, so a
+// general specialty cannot make an unrelated service look like a direct match.
 export function serviceMatchScore(service, specialty) {
   if (!specialty) return 0;
   const careKey = specialty.startsWith('care:') ? specialty.slice(5) : null;
   const requested = careKey ? careCategories[careKey] || [] : [specialty];
   const aliases = new Set(requested.map(normalizeSpecialty).filter(Boolean));
-  const texts = serviceLabels(service).map(normalizeSpecialty).filter(Boolean);
+  const names = serviceNameLabels(service);
+  const serviceSpecialties = serviceSpecialtyLabels(service);
 
-  if (texts.some((text) => aliases.has(text))) return 3;
+  if (names.some((text) => aliases.has(text))) return 3;
   if (!careKey) return 0;
 
   const rules = careServiceRules[careKey];
   if (!rules) return 0;
-  const haystack = texts.join(' ');
+  const haystack = names.join(' ');
   if (rules.keywords.some((word) => haystack.includes(normalizeSpecialty(word)))) return 2;
 
-  const specialties = new Set(rules.specialties.map(normalizeSpecialty));
-  return texts.some((text) => specialties.has(text)) ? 1 : 0;
+  const suitable = new Set([...aliases, ...rules.specialties.map(normalizeSpecialty)]);
+  return [...serviceSpecialties, ...names].some((text) => suitable.has(text)) ? 1 : 0;
 }
 
 // True when a service matches the specialty at all.
