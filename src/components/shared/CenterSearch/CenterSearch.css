@@ -1,0 +1,48 @@
+/* Center search in the navbar: the field plus its results panel. */
+
+.pg-center-search {
+  position: relative;
+  inline-size: 100%;
+}
+
+.pg-center-search__results {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline: 0;
+  z-index: 1030;
+  padding: 8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-primary-darker) 12%, transparent);
+}
+
+.pg-center-search__results a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  min-block-size: 44px;
+  color: var(--color-primary);
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.pg-center-search__results a:hover {
+  background: var(--color-bg-light);
+}
+
+.pg-center-search__results a strong {
+  font-weight: 600;
+}
+
+.pg-center-search__results a span {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.pg-center-search__results p {
+  margin: 0;
+  padding: 12px;
+  color: var(--color-text-secondary);
+}

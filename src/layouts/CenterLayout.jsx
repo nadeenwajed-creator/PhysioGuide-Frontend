@@ -1,7 +1,7 @@
 // Center/therapist shell: sidebar, bell, realtime messaging and workspace refresh.
 
-import { useContext, useEffect, useRef, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { faHouse, faCalendarDays, faUsers, faUserDoctor, faBriefcaseMedical, faStar, faBuilding, faGear, faComments, faUser, faLocationDot, faClipboardList } from '@fortawesome/free-solid-svg-icons';
 import Navbar from '../components/shared/Navbar/Navbar.jsx';
 import Sidebar from '../components/shared/Sidebar/Sidebar.jsx';
@@ -11,7 +11,7 @@ import LanguageSwitcher from '../components/shared/LanguageSwitcher/LanguageSwit
 import QuickSettings from '../components/shared/QuickSettings/QuickSettings.jsx';
 import NotificationsDropdown from '../components/shared/NotificationsDropdown/NotificationsDropdown.jsx';
 import ProfileMenu from '../components/shared/ProfileMenu/ProfileMenu.jsx';
-import SearchBar from '../components/shared/SearchBar/SearchBar.jsx';
+import CenterSearch from '../components/shared/CenterSearch/CenterSearch.jsx';
 import Button from '../components/shared/Button/Button.jsx';
 import { ConfirmDialog, Feedback } from '../components/center/CenterUI.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
@@ -19,6 +19,7 @@ import { personImage } from '../utils/personImage.js';
 import ThemeContext from '../context/ThemeContext.jsx';
 import { getCenterWorkspace, subscribeCenter } from '../services/crud/centerPortalService.js';
 import { getMessagingWorkspace } from '../services/crud/messageService.js';
+import { getPatientDiscovery } from '../services/crud/patientDiscoveryService.js';
 import { startMessagingRealtime } from '../services/messagingRealtime.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { logout as signOut } from '../services/authService.js';
@@ -62,7 +63,6 @@ function CenterLayout({ portal = 'center' }) {
   const refreshRef = useRef(null);
   const hasDataRef = useRef(false);
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
   const [flash, setFlash] = useState(null);
   const [logout, setLogout] = useState(false);
   // Translates a key from the center copy.
@@ -146,7 +146,12 @@ function CenterLayout({ portal = 'center' }) {
       ? personImage(account?.imageUrl, name(account?.name), account?.email)
       : account?.imageUrl
   };
-  const results = search.trim() ? items.filter(item => item.label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())) : [];
+  // Centers a patient can open from the header search. The directory is read
+  // once a query is typed, so pages that never search do not fetch it.
+  const loadPatientCenters = useCallback(
+    () => getPatientDiscovery(actor).then(result => result?.centers || []),
+    [actor]
+  );
   // API notifications store plain strings; derive the translation key from
   // the type so Arabic UIs show localized copy. Explicit keys (mock) and
   // bilingual mock titles keep their existing path.
@@ -233,15 +238,15 @@ function CenterLayout({ portal = 'center' }) {
       menuOpen={open}
       menuId="center-sidebar"
       onMenuToggle={() => setOpen(value => !value)}
-      search={<div className="center-layout__search">
-        <SearchBar value={search} onChange={setSearch} placeholder={tr('searchPages')} ariaLabel={tr('searchPages')} onSearch={() => {
-        if (results[0]) {
-          navigate(results[0].to);
-          setSearch('');
-        }
-      }} />
-        {search.trim() && <div className="center-layout__search-results">{results.length ? results.map(item => <Link key={item.id} to={item.to} onClick={() => setSearch('')}>{item.label}</Link>) : <p>{tr('noResults')}</p>}</div>}
-      </div>}
+      search={patientPortal ? (
+        <CenterSearch
+          loadCenters={loadPatientCenters}
+          href={center => `/patient/centers/${encodeURIComponent(center.id)}`}
+          placeholder={tr('searchCenters')}
+          ariaLabel={tr('searchCenters')}
+          emptyLabel={tr('searchNoCenters')}
+        />
+      ) : undefined}
       themeToggle={<ThemeToggle />}
       languageSwitcher={<LanguageSwitcher />}
       quickSettings={<QuickSettings languageSwitcher={<LanguageSwitcher variant="mobile" />} themeToggle={<ThemeToggle />} />}

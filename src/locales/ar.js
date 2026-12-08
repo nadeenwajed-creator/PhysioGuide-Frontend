@@ -876,6 +876,8 @@ const ar = {
   "center.messageDemo": "تجربة محلية: لا تُرسل الرسائل والمرفقات إلى أشخاص حقيقيين وتُمسح عند تحديث الصفحة.",
   "center.skipContent": "انتقل إلى المحتوى",
   "center.searchPages": "ابحث عن صفحة...",
+  "center.searchCenters": "ابحث عن مركز بالاسم أو المدينة أو التخصص أو الخدمة…",
+  "center.searchNoCenters": "لا توجد مراكز تطابق بحثك.",
   "center.centerAccount": "حساب المركز",
   "center.therapistAccount": "معالج طبيعي",
   "center.demoNotice": "مساحة تجريبية · بيانات وهمية · تُمسح التغييرات عند تحديث الصفحة.",

@@ -236,6 +236,14 @@ export const adminOperations = {
     response: resolved(map.toAdminCenters),
   },
 
+  // Header search reads the approved-centre directory: that payload already
+  // carries the city, the services and the staff specialties the table rows
+  // do not include.
+  getAdminCenterDirectory: {
+    request: () => ({ method: 'GET', path: '/api/centers' }),
+    response: resolved(map.toDiscovery),
+  },
+
   getAdminCenter: {
     request: (_actor, { id } = {}) => ({
       method: 'GET',

@@ -1,7 +1,7 @@
 // Admin shell: sidebar, search, notification bell, profile menu and the realtime refresh.
 
 import { useCallback, useContext, useEffect, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { faHouse, faBuilding, faUsers, faUserDoctor, faCalendarDays, faStar, faGear, faTags } from '@fortawesome/free-solid-svg-icons';
 import Navbar from '../components/shared/Navbar/Navbar.jsx';
 import NotificationsDropdown from '../components/shared/NotificationsDropdown/NotificationsDropdown.jsx';
@@ -11,7 +11,7 @@ import ThemeToggle from '../components/shared/ThemeToggle/ThemeToggle.jsx';
 import LanguageSwitcher from '../components/shared/LanguageSwitcher/LanguageSwitcher.jsx';
 import QuickSettings from '../components/shared/QuickSettings/QuickSettings.jsx';
 import ProfileMenu from '../components/shared/ProfileMenu/ProfileMenu.jsx';
-import SearchBar from '../components/shared/SearchBar/SearchBar.jsx';
+import CenterSearch from '../components/shared/CenterSearch/CenterSearch.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import ThemeContext from '../context/ThemeContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -52,7 +52,6 @@ function AdminLayout() {
   const { theme } = useContext(ThemeContext);
   const { session } = useAuth();
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
   const [logout, setLogout] = useState(false);
   // Name and photo as stored on the admin account. The session only carries
   // what was true at sign-in, so the settings record is what the header and
@@ -89,9 +88,23 @@ function AdminLayout() {
     avatar: account.imageUrl || '',
   };
 
-  const results = search.trim()
-    ? items.filter(item => item.label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
-    : [];
+  // Header search index: every center the admin can open. The table rows give
+  // the names and cities of all statuses, while the approved-center directory
+  // adds the services and staff specialties the rows do not carry.
+  const loadCenters = useCallback(async () => {
+    const [list, directory] = await Promise.all([
+      callAdmin('getAdminCenters', { pageSize: 100 }),
+      // Without the directory the rows still search by name and city.
+      callAdmin('getAdminCenterDirectory').catch(() => ({ centers: [] })),
+    ]);
+    const detailed = new Map((directory?.centers || []).map(center => [String(center.id), center]));
+    const merged = (list?.items || []).map(row => ({ ...row, ...(detailed.get(String(row.id)) || {}) }));
+    const known = new Set(merged.map(center => String(center.id)));
+    for (const center of directory?.centers || []) {
+      if (!known.has(String(center.id))) merged.push(center);
+    }
+    return merged;
+  }, []);
 
   // The navbar bell is the official notifications surface for the admin —
   // there is no dedicated notifications page, like every other role.
@@ -191,33 +204,13 @@ function AdminLayout() {
         menuId="admin-sidebar"
         onMenuToggle={() => setOpen(value => !value)}
         search={
-          <div className="center-layout__search">
-            <SearchBar
-              value={search}
-              onChange={setSearch}
-              placeholder={t('center.searchPages')}
-              ariaLabel={t('center.searchPages')}
-              onSearch={() => {
-                if (results[0]) {
-                  navigate(results[0].to);
-                  setSearch('');
-                }
-              }}
-            />
-            {search.trim() && (
-              <div className="center-layout__search-results">
-                {results.length ? (
-                  results.map(item => (
-                    <Link key={item.id} to={item.to} onClick={() => setSearch('')}>
-                      {item.label}
-                    </Link>
-                  ))
-                ) : (
-                  <p>{t('center.noResults')}</p>
-                )}
-              </div>
-            )}
-          </div>
+          <CenterSearch
+            loadCenters={loadCenters}
+            href={center => `/admin/centers/${encodeURIComponent(center.id)}`}
+            placeholder={t('center.searchCenters')}
+            ariaLabel={t('center.searchCenters')}
+            emptyLabel={t('center.searchNoCenters')}
+          />
         }
         themeToggle={<ThemeToggle />}
         languageSwitcher={<LanguageSwitcher />}

@@ -54,6 +54,9 @@ function Navbar({
   const hasSidebar =
     Boolean(menuId) && typeof menuOpen === 'boolean';
 
+  // Portals without a header search get no toggle and no empty search row.
+  const hasSearch = Boolean(search);
+
   // These queries match the CSS breakpoints.
   useEffect(() => {
     const mobileQuery = window.matchMedia('(max-width: 767px)');
@@ -90,6 +93,10 @@ function Navbar({
 
   // Wait for the new layout before moving focus.
   useEffect(() => {
+    if (!hasSearch) {
+      return;
+    }
+
     if (
       !focusAfterResize.current &&
       !(viewport.mobile && searchOpen)
@@ -103,7 +110,7 @@ function Navbar({
 
     target?.focus({ preventScroll: true });
     focusAfterResize.current = false;
-  }, [viewport, searchOpen]);
+  }, [viewport, searchOpen, hasSearch]);
 
   function closeSearch() {
     setSearchOpen(false);
@@ -137,7 +144,7 @@ function Navbar({
 
   return (
     <header
-      className="pg-navbar"
+      className={`pg-navbar${hasSearch ? '' : ' pg-navbar--no-search'}`}
       data-theme={theme}
       onKeyDown={handleKeyDown}
     >
@@ -173,7 +180,7 @@ function Navbar({
         </Link>
       </div>
 
-      {viewport.mobile && (
+      {hasSearch && viewport.mobile && (
         <button
           ref={searchButtonRef}
           type="button"
@@ -191,27 +198,29 @@ function Navbar({
         </button>
       )}
 
-      <div
-        ref={searchRef}
-        id={searchId}
-        className="pg-navbar__search"
-        hidden={viewport.mobile && !searchOpen}
-      >
-        <div className="pg-navbar__search-content">
-          {search}
-        </div>
+      {hasSearch && (
+        <div
+          ref={searchRef}
+          id={searchId}
+          className="pg-navbar__search"
+          hidden={viewport.mobile && !searchOpen}
+        >
+          <div className="pg-navbar__search-content">
+            {search}
+          </div>
 
-        {viewport.mobile && (
-          <button
-            type="button"
-            className="pg-navbar__icon-button"
-            onClick={closeSearch}
-            aria-label={resolvedCloseSearchLabel}
-          >
-            <FontAwesomeIcon icon={faXmark} />
-          </button>
-        )}
-      </div>
+          {viewport.mobile && (
+            <button
+              type="button"
+              className="pg-navbar__icon-button"
+              onClick={closeSearch}
+              aria-label={resolvedCloseSearchLabel}
+            >
+              <FontAwesomeIcon icon={faXmark} />
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="pg-navbar__actions">
         {!viewport.mobile && (

@@ -333,6 +333,26 @@ export const adminMockApi = {
     };
   },
 
+  // Approved centers with their services and specialties, in the shape the
+  // public directory endpoint returns for the header search.
+  async getAdminCenterDirectory(actor) {
+    await wait();
+    requireAdmin(actor);
+    return state.centers
+      .filter((center) => center.status === 'approved')
+      .map((center) => ({
+        id: center.id,
+        name: center.name,
+        city: center.location,
+        address: center.fullLocation,
+        specialties: center.specialties,
+        services: state.services
+          .filter((service) => service.centerId === center.id)
+          .map((service) => ({ id: service.id, name: service.name })),
+        therapists: [],
+      }));
+  },
+
   // Demo center profile by id.
   async getAdminCenter(actor, { id } = {}) {
     await wait();

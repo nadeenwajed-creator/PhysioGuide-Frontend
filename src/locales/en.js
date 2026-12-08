@@ -876,6 +876,8 @@ const en = {
   "center.messageDemo": "Local demonstration: messages and attachments are not delivered to real users and reset on refresh.",
   "center.skipContent": "Skip to content",
   "center.searchPages": "Search pages...",
+  "center.searchCenters": "Search centers by name, city, specialty or service…",
+  "center.searchNoCenters": "No centers match your search.",
   "center.centerAccount": "Center account",
   "center.therapistAccount": "Physiotherapist",
   "center.demoNotice": "Demo workspace · Fictional records · Changes reset on refresh.",

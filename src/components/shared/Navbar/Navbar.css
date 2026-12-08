@@ -261,3 +261,27 @@
     display: none;
   }
 }
+
+/* Portals without a header search: brand left, actions right, no middle column. */
+.pg-navbar--no-search {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.pg-navbar--no-search .pg-navbar__actions {
+  grid-column: 2;
+  justify-self: end;
+}
+
+@media (max-width: 767px) {
+  .pg-navbar--no-search {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .pg-navbar--no-search .pg-navbar__brand {
+    grid-column: 1;
+  }
+
+  .pg-navbar--no-search .pg-navbar__actions {
+    grid-column: 2;
+  }
+}
