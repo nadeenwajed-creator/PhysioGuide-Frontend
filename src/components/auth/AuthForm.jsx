@@ -11,6 +11,7 @@ import {
 import Button from '../shared/Button/Button.jsx';
 import Modal from '../shared/Modal/Modal.jsx';
 import FormField from '../shared/FormField/FormField.jsx';
+import GoogleSignInButton from './GoogleSignInButton.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 
 import {
@@ -45,32 +46,6 @@ import {
   validateAuthForm,
 } from '../../utils/authValidation.js';
 import './AuthForm.css';
-
-// Theme applied to the document right now. GIS draws its button in an iframe
-// that CSS cannot reach, so the theme has to be chosen when it is rendered.
-function currentTheme() {
-  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-}
-
-// Language of the document right now. The Google button is an iframe the app's
-// own strings cannot reach, so its label language follows the page language.
-function currentLocale() {
-  return document.documentElement.lang === 'ar' ? 'ar' : 'en';
-}
-
-// GIS button options for a theme and locale: `filled_black` is Google's dark
-// button, `outline` its light one, and `locale` draws the label in the page
-// language. `rectangular` keeps the live button on the same shape as the
-// app's own buttons so the two do not differ between light and dark mode.
-function googleButtonOptions(theme, locale) {
-  return {
-    theme: theme === 'dark' ? 'filled_black' : 'outline',
-    shape: 'rectangular',
-    size: 'large',
-    text: 'continue_with',
-    locale,
-  };
-}
 
 const operations = {
   patient: {
@@ -173,7 +148,7 @@ function AuthForm({ role, mode }) {
   // Google sign-in: a non-null value means the server issued a registration
   // ticket and the form is collecting the missing profile fields.
   const [googleRegistration, setGoogleRegistration] = useState(null);
-  // Whether the real Google button rendered; the disabled fallback shows when
+  // Whether the GIS flow is ready. The custom button explains the state when
   // the script is blocked, the API is unreachable, or demo mode is active.
   const [googleFailed, setGoogleFailed] = useState(false);
   // Bumped to restart the flow with a fresh challenge after a single-use
@@ -244,9 +219,11 @@ function AuthForm({ role, mode }) {
         };
 
         await waitForGis();
-        if (cancelled || attempt !== generation || !googleButtonRef.current) return;
+        if (cancelled || attempt !== generation) return;
 
         const google = globalThis.google;
+        // No Google button is rendered: the custom button calls prompt(),
+        // which reads this configuration, so the nonce is bound here.
         google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
           nonce: challenge.nonce,
@@ -256,12 +233,21 @@ function AuthForm({ role, mode }) {
             }
           },
         });
-        // A restart replaces any previously rendered button.
-        googleButtonRef.current.innerHTML = '';
-        google.accounts.id.renderButton(
-          googleButtonRef.current,
-          googleButtonOptions(currentTheme(), currentLocale())
-        );
+
+        // GIS only starts its popup from a button it renders itself. That
+        // button is drawn fully transparent over the custom one, so the click
+        // is Google's while every visible pixel stays under app control.
+        if (googleButtonRef.current) {
+          googleButtonRef.current.innerHTML = '';
+          google.accounts.id.renderButton(googleButtonRef.current, {
+            type: 'standard',
+            theme: 'outline',
+            shape: 'rectangular',
+            size: 'large',
+            text: 'continue_with',
+            width: 240,
+          });
+        }
         setGoogleFailed(false);
       } catch {
         // Script blocked, offline, or API unreachable: keep the form usable
@@ -279,34 +265,16 @@ function AuthForm({ role, mode }) {
       cancelled = true;
       generation += 1;
       googleFlowRef.current = null;
+      // Close any prompt left open by this attempt; an abandoned form must
+      // not leave Google's UI on screen.
+      try {
+        globalThis.google?.accounts?.id?.cancel?.();
+      } catch {
+        // The library is not loaded, so there is no prompt to close.
+      }
     };
     // authMode is a module constant (API vs demo) and never changes.
   }, [role, googleFlowRestart]);
-
-  // A rendered Google button lives in an iframe that cannot be restyled or
-  // retranslated, so the document's theme and language attributes are watched
-  // and the button redrawn with the matching GIS theme and locale. The
-  // challenge and its nonce stay untouched.
-  useEffect(() => {
-    function redrawGoogleButton() {
-      const container = googleButtonRef.current;
-      const google = globalThis.google;
-      if (!container?.childElementCount || !google?.accounts?.id) return;
-      container.innerHTML = '';
-      google.accounts.id.renderButton(
-        container,
-        googleButtonOptions(currentTheme(), currentLocale())
-      );
-    }
-
-    const observer = new MutationObserver(redrawGoogleButton);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme', 'lang'],
-    });
-
-    return () => observer.disconnect();
-  }, []);
 
   // Keep the credential callback bound to the latest render's state.
   useEffect(() => {
@@ -340,13 +308,42 @@ function AuthForm({ role, mode }) {
     setGoogleFlowRestart((value) => value + 1);
   }
 
-  // The fallback button must never be a silent no-op: it says why Google is
-  // unavailable and, in API mode, restarts the flow so a transient failure
-  // (offline, API restarting) recovers with one click.
-  function handleGoogleFallbackClick() {
-    setFeedback({ kind: 'error', key: 'auth.googleUnavailable' });
-    focusError({});
-    if (authMode === 'api' && !submittingRef.current) restartGoogleFlow();
+  // Pointer clicks land on Google's transparent button, which runs the normal
+  // popup flow. This handler covers keyboard activation and the cases where no
+  // Google button could be rendered: it falls back to prompt() (One Tap), with
+  // the same challenge, nonce and verifier, and the same credential callback.
+  function handleGoogleClick() {
+    if (pending || submittingRef.current) return;
+    setFeedback(null);
+
+    const google = globalThis.google;
+    const flow = googleFlowRef.current;
+    if (authMode !== 'api' || googleFailed || !flow || !google?.accounts?.id) {
+      // Demo mode, blocked script, unreachable API or a consumed flow: say so
+      // and let the next click start over with a fresh challenge.
+      setFeedback({ kind: 'error', key: 'auth.googleUnavailable' });
+      focusError({});
+      if (authMode === 'api') restartGoogleFlow();
+      return;
+    }
+
+    try {
+      google.accounts.id.prompt(handleGooglePromptMoment);
+    } catch {
+      setFeedback({ kind: 'error', key: 'auth.googleUnavailable' });
+      focusError({});
+      restartGoogleFlow();
+    }
+  }
+
+  // A prompt the browser or the user's Google settings blocked needs an
+  // explanation; a user who simply closes the prompt does not.
+  function handleGooglePromptMoment(notification) {
+    if (!notification || notification.isDismissedMoment?.()) return;
+    const blocked =
+      notification.isNotDisplayed?.() ||
+      notification.getSkippedReason?.() === 'issuing_failed';
+    if (blocked) setFeedback({ kind: 'error', key: 'auth.googlePromptBlocked' });
   }
 
   // Abandons the registration step: the ticket is discarded locally and the
@@ -1007,54 +1004,24 @@ function AuthForm({ role, mode }) {
             <p className="auth-form__divider">{t("auth.continueWith")}</p>
 
             <div className="auth-form__social-buttons">
-              {/* The live GIS button renders into this slot once the flow
-                  is ready; before that (script blocked, API unreachable,
-                  demo mode) the disabled fallback explains the state. */}
-              {googleFailed || authMode !== "api" ? (
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="auth-form__google"
-                  onClick={handleGoogleFallbackClick}
-                  disabled={pending}
-                  aria-label={t("auth.googleUnavailable")}
-                  title={t("auth.googleUnavailable")}
-                >
-                  {/* Inline SVG renders the Google logo without an image dependency. */}
-                  <svg
-                    className="auth-form__google-icon"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <path
-                      fill="#4285F4"
-                      d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.36Z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 22c2.7 0 4.96-.9 6.62-2.41l-3.24-2.51c-.9.6-2.05.96-3.38.96-2.6 0-4.8-1.76-5.59-4.12H3.07v2.59A10 10 0 0 0 12 22Z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M6.41 13.92A6 6 0 0 1 6.1 12c0-.67.11-1.31.31-1.92V7.49H3.07A10 10 0 0 0 2 12c0 1.61.38 3.14 1.07 4.51l3.34-2.59Z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 5.96c1.47 0 2.79.51 3.82 1.51l2.86-2.86A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.93 5.49l3.34 2.59A6 6 0 0 1 12 5.96Z"
-                    />
-                  </svg>
-
-                  <span>Google</span>
-                </Button>
-              ) : null}
-
-              {/* GIS appends its own iframe here; the slot stays mounted
-                  even while the fallback shows so a restart can render. */}
+              {/* The custom button is the only visible control. Google's own
+                  button is layered transparently above it, because GIS has no
+                  API for starting its popup flow from another element. */}
               <div
-                ref={googleButtonRef}
-                className="auth-form__google-live"
-              />
+                className={`auth-form__google${
+                  pending ? ' auth-form__google--busy' : ''
+                }`}
+              >
+                <GoogleSignInButton
+                  onClick={handleGoogleClick}
+                  loading={pending}
+                />
+                <div
+                  ref={googleButtonRef}
+                  className="auth-form__google-hit"
+                  aria-hidden="true"
+                />
+              </div>
             </div>
           </div>
 

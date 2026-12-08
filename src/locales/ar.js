@@ -605,6 +605,8 @@ const ar = {
   "auth.center.demoLink": "استكشف تجربة المركز",
   "auth.returnToLogin": "العودة لتسجيل الدخول",
   "auth.continueWith": "أو تابع باستخدام",
+  "auth.googleSignIn": "المتابعة باستخدام Google",
+  "auth.googlePromptBlocked": "تعذّر بدء تسجيل الدخول عبر Google. اسمح بإشعارات تسجيل الدخول لهذا الموقع في المتصفح، أو سجّل الدخول بالبريد الإلكتروني وكلمة المرور.",
   "auth.googleUnavailable": "تسجيل الدخول باستخدام Google غير متاح حاليًا",
   "auth.googleProfileTitle": "أكمل ملفك الشخصي",
   "auth.googleProfileHint": "تحقق من بياناتك لإنهاء إنشاء الحساب.",

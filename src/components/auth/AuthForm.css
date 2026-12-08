@@ -214,30 +214,25 @@
 /* Required marks stay visible; the native required attribute supplies their meaning. */
 .auth-form .pg-form-field__required { display: inline-block; margin-inline-start: 3px; font-size: .8em; font-weight: 600; color: var(--color-text-secondary); vertical-align: text-top; }
 .auth-form__social-buttons { grid-template-columns: minmax(0, 1fr); justify-items: center; }
-.auth-form .auth-form__google { inline-size: min(100%, 240px); background: var(--color-surface); border-color: var(--color-border); color: var(--color-text-primary); }
-.auth-form .auth-form__google:disabled { opacity: 1; cursor: not-allowed; color: var(--color-text-secondary); }
-.auth-form__google .pg-button__label { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
-.auth-form__google-icon { flex-shrink: 0; inline-size: 18px; block-size: 18px; }
-.auth-form .auth-form__google:hover:not(:disabled) { background: var(--color-bg-light); border-color: var(--color-primary); }
-.auth-form .auth-form__google:focus-visible { outline: 2px solid var(--color-primary-light); outline-offset: 3px; }
 
-/* Google Identity Services renders its own iframe into this slot. The slot
-   stays mounted (even while the fallback shows) so a flow restart can render
-   into it; while empty it collapses so the fallback stands alone. */
-.auth-form__google-live { display: flex; justify-content: center; inline-size: min(100%, 240px); margin-inline: auto; }
-.auth-form__google-live:empty { min-block-size: 0; }
-/* The GIS iframe inherits the page's color scheme, and a dark scheme makes
-   the browser paint the white box around Google's button seen in dark mode.
-   The slot therefore declares a light scheme and a transparent background;
-   the button itself still follows the theme through its `theme` option
-   (filled_black in dark mode, outline in light mode). */
-.auth-form__google-live,
-.auth-form__google-live iframe {
-  color-scheme: light;
-  background: transparent;
-  border: 0;
+/* Wrapper around the custom Google button. Google's own button is rendered
+   into the hit layer, transparent, exactly on top of the custom one: GIS has
+   no API for starting its popup flow from another element, so the click has to
+   reach Google's button while every visible pixel stays the app's own. */
+.auth-form__google { position: relative; display: inline-flex; justify-content: center; max-inline-size: 100%; }
+.auth-form__google-hit { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 4px; opacity: 0; }
+.auth-form__google-hit iframe { display: block; }
+/* A request is running: let the custom button's disabled state be the truth. */
+.auth-form__google--busy .auth-form__google-hit { pointer-events: none; }
+
+/* The transparent layer receives the pointer, so hover and pressed states are
+   driven from the wrapper and painted on the custom button underneath. */
+@media (hover: hover) {
+  .auth-form__google:hover .pg-google-button:not(:disabled) { background-color: #f2f2f2; border-color: #747775; }
+  :root[data-theme='dark'] .auth-form__google:hover .pg-google-button:not(:disabled) { background-color: #2b2b2b; border-color: #8e918f; }
 }
-.auth-form__google-live iframe { display: block; }
+.auth-form__google:active .pg-google-button:not(:disabled) { background-color: #e9e9e9; }
+:root[data-theme='dark'] .auth-form__google:active .pg-google-button:not(:disabled) { background-color: #373737; }
 
 /* Profile step after Google sign-in: hint, verified email, account switch. */
 .auth-form__google-hint { font-size: 12px; color: var(--color-text-secondary); margin-block-end: 4px; }

@@ -605,6 +605,8 @@ const en = {
   "auth.center.demoLink": "Explore center demo",
   "auth.returnToLogin": "Return to sign in",
   "auth.continueWith": "Or continue with",
+  "auth.googleSignIn": "Continue with Google",
+  "auth.googlePromptBlocked": "Google sign-in could not start. Allow sign-in prompts for this site in your browser, or sign in with your email and password.",
   "auth.googleUnavailable": "Google sign-in is currently unavailable",
   "auth.googleProfileTitle": "Complete your profile",
   "auth.googleProfileHint": "Verify your details to finish creating your account.",
