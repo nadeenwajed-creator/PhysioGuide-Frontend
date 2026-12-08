@@ -226,6 +226,18 @@
    into it; while empty it collapses so the fallback stands alone. */
 .auth-form__google-live { display: flex; justify-content: center; inline-size: min(100%, 240px); margin-inline: auto; }
 .auth-form__google-live:empty { min-block-size: 0; }
+/* The GIS iframe inherits the page's color scheme, and a dark scheme makes
+   the browser paint the white box around Google's button seen in dark mode.
+   The slot therefore declares a light scheme and a transparent background;
+   the button itself still follows the theme through its `theme` option
+   (filled_black in dark mode, outline in light mode). */
+.auth-form__google-live,
+.auth-form__google-live iframe {
+  color-scheme: light;
+  background: transparent;
+  border: 0;
+}
+.auth-form__google-live iframe { display: block; }
 
 /* Profile step after Google sign-in: hint, verified email, account switch. */
 .auth-form__google-hint { font-size: 12px; color: var(--color-text-secondary); margin-block-end: 4px; }

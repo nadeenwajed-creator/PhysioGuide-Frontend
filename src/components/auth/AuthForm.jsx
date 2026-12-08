@@ -59,10 +59,13 @@ function currentLocale() {
 }
 
 // GIS button options for a theme and locale: `filled_black` is Google's dark
-// button, and `locale` draws the label in the page language.
+// button, `outline` its light one, and `locale` draws the label in the page
+// language. `rectangular` keeps the live button on the same shape as the
+// app's own buttons so the two do not differ between light and dark mode.
 function googleButtonOptions(theme, locale) {
   return {
     theme: theme === 'dark' ? 'filled_black' : 'outline',
+    shape: 'rectangular',
     size: 'large',
     text: 'continue_with',
     locale,
