@@ -142,6 +142,11 @@ function AdminCenters() {
                 ),
               },
               {
+                key: 'email',
+                label: t('admin.records.email'),
+                cell: (center) => <bdi>{center.email || '—'}</bdi>,
+              },
+              {
                 key: 'location',
                 label: t('admin.centers.location'),
                 cell: (center) => center.location,

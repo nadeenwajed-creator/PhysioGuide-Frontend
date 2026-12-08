@@ -669,6 +669,7 @@ export function toAdminCenterRow(item) {
     // The row shows the centre logo; the detail page uses the same source.
     imageUrl: label(item?.profileImageUrl ?? item?.imageUrl),
     manager: label(item?.manager ?? item?.managerName),
+    email: label(item?.email ?? item?.contactEmail),
     location: label(item?.location ?? item?.city),
     therapists: num(item?.therapists ?? item?.activeTherapists),
     status: lower(item?.status, 'pending'),
