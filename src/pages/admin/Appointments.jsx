@@ -25,7 +25,7 @@ import './ListPages.css';
 
 // Fallback only: the list endpoint reports the statuses actually stored in the
 // table, and the filter renders those so it can always match the status column.
-const appointmentStatuses = ['pending', 'confirmed', 'approved', 'completed', 'cancelled', 'rejected'];
+const appointmentStatuses = ['pending', 'confirmed', 'completed', 'cancelled', 'rejected'];
 
 // The options endpoint feeds every select, so the form stays in sync with the
 // centers, therapists, patients and services the backend currently allows.

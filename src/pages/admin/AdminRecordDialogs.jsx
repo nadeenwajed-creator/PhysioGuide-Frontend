@@ -475,7 +475,7 @@ export function AppointmentEditDialog({ appointment, onClose, onSaved }) {
           error={fields.status ? fieldMessage(t, fields.status) : undefined}
           value={form.status}
           onChange={(value) => set('status', value)}
-          options={['pending', 'confirmed', 'approved', 'completed', 'cancelled', 'rejected'].map(
+          options={['pending', 'confirmed', 'completed', 'cancelled', 'rejected'].map(
             (status) => ({ value: status, label: t(`admin.status.${status}`) })
           )}
           disabled={saving}
