@@ -208,6 +208,9 @@ function AuthForm({ role, mode }) {
     if (role === 'admin' || authMode !== 'api') return undefined;
     let cancelled = false;
     let generation = 0;
+    // Timers used to wait for Google's button iframe. They must die with the
+    // attempt so a slow render cannot touch a newer flow.
+    const renderTimers = [];
 
     // Requests a Google challenge and prepares the attempt.
     async function startFlow() {
@@ -240,6 +243,7 @@ function AuthForm({ role, mode }) {
         // GIS only starts its popup from a button it renders itself. That
         // button is drawn fully transparent over the custom one, so the click
         // is Google's while every visible pixel stays under app control.
+        setGoogleButtonReady(false);
         if (googleButtonRef.current) {
           googleButtonRef.current.innerHTML = '';
           google.accounts.id.renderButton(googleButtonRef.current, {
@@ -251,7 +255,21 @@ function AuthForm({ role, mode }) {
             width: 240,
           });
         }
-        setGoogleButtonReady(Boolean(googleButtonRef.current));
+        // Only a real Google iframe counts: when the frame is missing or
+        // blocked, the custom button stays the accessible, clickable control.
+        // The frame can arrive after renderButton returns, so check again for
+        // a short while instead of trusting one synchronous read.
+        const markReadyIfFrame = () => {
+          if (cancelled || attempt !== generation) return;
+          if (googleButtonRef.current?.querySelector('iframe')) {
+            setGoogleButtonReady(true);
+            renderTimers.forEach(clearTimeout);
+          }
+        };
+        markReadyIfFrame();
+        [150, 400, 900, 1600].forEach((delay) => {
+          renderTimers.push(setTimeout(markReadyIfFrame, delay));
+        });
         setGoogleFailed(false);
       } catch {
         // Script blocked, offline, or API unreachable: keep the form usable
@@ -269,6 +287,7 @@ function AuthForm({ role, mode }) {
     return () => {
       cancelled = true;
       generation += 1;
+      renderTimers.forEach(clearTimeout);
       googleFlowRef.current = null;
       // Close any prompt left open by this attempt; an abandoned form must
       // not leave Google's UI on screen.
@@ -1023,8 +1042,16 @@ function AuthForm({ role, mode }) {
                   loading={pending}
                 />
                 {/* Not aria-hidden: this layer holds Google's own focusable
-                    button, so it must stay in the accessibility tree. */}
-                <div ref={googleButtonRef} className="auth-form__google-hit" />
+                    button, so it must stay in the accessibility tree.
+                    A click inside Google's iframe never reaches this element,
+                    so a click here means Google's button did not get it (it is
+                    missing, blocked, or smaller than the layer). Start the
+                    flow ourselves in that case instead of ignoring the click. */}
+                <div
+                  ref={googleButtonRef}
+                  className="auth-form__google-hit"
+                  onClick={handleGoogleClick}
+                />
               </div>
             </div>
           </div>
