@@ -151,6 +151,9 @@ function AuthForm({ role, mode }) {
   // Whether the GIS flow is ready. The custom button explains the state when
   // the script is blocked, the API is unreachable, or demo mode is active.
   const [googleFailed, setGoogleFailed] = useState(false);
+  // True once Google's own button is really in the DOM. That button is then
+  // the accessible control, and the custom copy under it turns visual only.
+  const [googleButtonReady, setGoogleButtonReady] = useState(false);
   // Bumped to restart the flow with a fresh challenge after a single-use
   // challenge or ticket has been consumed.
   const [googleFlowRestart, setGoogleFlowRestart] = useState(0);
@@ -248,12 +251,14 @@ function AuthForm({ role, mode }) {
             width: 240,
           });
         }
+        setGoogleButtonReady(Boolean(googleButtonRef.current));
         setGoogleFailed(false);
       } catch {
         // Script blocked, offline, or API unreachable: keep the form usable
         // and show the disabled fallback instead of a dead button.
         if (!cancelled && attempt === generation) {
           googleFlowRef.current = null;
+          setGoogleButtonReady(false);
           setGoogleFailed(true);
         }
       }
@@ -1014,13 +1019,12 @@ function AuthForm({ role, mode }) {
               >
                 <GoogleSignInButton
                   onClick={handleGoogleClick}
+                  ariaHidden={authMode === "api" && googleButtonReady}
                   loading={pending}
                 />
-                <div
-                  ref={googleButtonRef}
-                  className="auth-form__google-hit"
-                  aria-hidden="true"
-                />
+                {/* Not aria-hidden: this layer holds Google's own focusable
+                    button, so it must stay in the accessibility tree. */}
+                <div ref={googleButtonRef} className="auth-form__google-hit" />
               </div>
             </div>
           </div>

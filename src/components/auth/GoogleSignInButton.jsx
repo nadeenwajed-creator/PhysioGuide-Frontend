@@ -20,6 +20,10 @@ function GoogleSignInButton({
   loading = false,
   disabled = false,
   className = '',
+  // Set when another control owns the action (Google's own button is layered
+  // above this one): the copy then stays visible but leaves the tab order and
+  // the accessibility tree.
+  ariaHidden = false,
   width,
   height,
   padding,
@@ -54,6 +58,8 @@ function GoogleSignInButton({
       style={sizing}
       onClick={onClick}
       disabled={disabled || loading}
+      tabIndex={ariaHidden ? -1 : undefined}
+      aria-hidden={ariaHidden || undefined}
       aria-busy={loading || undefined}
     >
       <span className="pg-google-button__content">

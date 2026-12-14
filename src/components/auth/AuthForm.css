@@ -222,6 +222,9 @@
 .auth-form__google { position: relative; display: inline-flex; justify-content: center; max-inline-size: 100%; }
 .auth-form__google-hit { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 4px; opacity: 0; }
 .auth-form__google-hit iframe { display: block; }
+/* Focus lands on Google's transparent button; paint the app's ring on the
+   visible button underneath so keyboard focus stays visible. */
+.auth-form__google:focus-within .pg-google-button:not(:disabled) { outline: 2px solid var(--color-primary-light); outline-offset: 2px; }
 /* A request is running: let the custom button's disabled state be the truth. */
 .auth-form__google--busy .auth-form__google-hit { pointer-events: none; }
 
