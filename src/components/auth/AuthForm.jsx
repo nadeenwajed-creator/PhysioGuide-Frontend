@@ -158,6 +158,8 @@ function AuthForm({ role, mode }) {
   // challenge or ticket has been consumed.
   const [googleFlowRestart, setGoogleFlowRestart] = useState(0);
   const googleButtonRef = useRef(null);
+  // Pending checks for Google's button frame; cleared on every redraw.
+  const googleRenderTimersRef = useRef([]);
   const googleFlowRef = useRef(null);
   const credentialHandlerRef = useRef(null);
 
@@ -197,8 +199,49 @@ function AuthForm({ role, mode }) {
 
       // Cancel an outstanding address lookup if one exists.
       lookupRef.current?.abort();
+
+      googleRenderTimersRef.current.forEach(clearTimeout);
     };
   }, []);
+
+  // Only a real Google iframe counts as a working Google button. The frame can
+  // arrive after renderButton() returns, so a few delayed reads are taken
+  // instead of one synchronous one.
+  function scheduleGoogleFrameCheck() {
+    googleRenderTimersRef.current.forEach(clearTimeout);
+    const check = () => {
+      if (googleButtonRef.current?.querySelector('iframe')) {
+        setGoogleButtonReady(true);
+        googleRenderTimersRef.current.forEach(clearTimeout);
+      }
+    };
+    check();
+    googleRenderTimersRef.current = [150, 400, 900, 1600].map((delay) =>
+      setTimeout(check, delay)
+    );
+  }
+
+  // Draws Google's own button into the layer above the custom one. Calling it
+  // again is safe: the layer is cleared first and GIS keeps the configuration
+  // from the last initialize(), so no new challenge is needed.
+  function drawGoogleButton() {
+    const google = globalThis.google;
+    const layer = googleButtonRef.current;
+    if (!google?.accounts?.id || !layer) return false;
+
+    layer.innerHTML = '';
+    google.accounts.id.renderButton(layer, {
+      type: 'standard',
+      theme: 'outline',
+      shape: 'rectangular',
+      size: 'large',
+      text: 'continue_with',
+      width: 240,
+    });
+    setGoogleButtonReady(false);
+    scheduleGoogleFrameCheck();
+    return true;
+  }
 
   // --- Google Identity Services flow ----------------------------------------
   // One flow = one server challenge. The verifier stays in the browser; only
@@ -208,9 +251,6 @@ function AuthForm({ role, mode }) {
     if (role === 'admin' || authMode !== 'api') return undefined;
     let cancelled = false;
     let generation = 0;
-    // Timers used to wait for Google's button iframe. They must die with the
-    // attempt so a slow render cannot touch a newer flow.
-    const renderTimers = [];
 
     // Requests a Google challenge and prepares the attempt.
     async function startFlow() {
@@ -228,15 +268,11 @@ function AuthForm({ role, mode }) {
         if (cancelled || attempt !== generation) return;
 
         const google = globalThis.google;
-        // No Google button is rendered: the custom button calls prompt(),
-        // which reads this configuration, so the nonce is bound here.
+        // The nonce is bound here: Google's button and its callback read this
+        // configuration when the user signs in.
         google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
           nonce: challenge.nonce,
-          // FedCM is the browser API that replaces the cookie-based prompt.
-          // Opting in keeps prompt() and its status calls working when FedCM
-          // becomes mandatory in Chrome.
-          use_fedcm_for_prompt: true,
           callback: (response) => {
             if (!cancelled && attempt === generation) {
               credentialHandlerRef.current?.(response?.credential);
@@ -245,35 +281,9 @@ function AuthForm({ role, mode }) {
         });
 
         // GIS only starts its popup from a button it renders itself. That
-        // button is drawn fully transparent over the custom one, so the click
-        // is Google's while every visible pixel stays under app control.
-        setGoogleButtonReady(false);
-        if (googleButtonRef.current) {
-          googleButtonRef.current.innerHTML = '';
-          google.accounts.id.renderButton(googleButtonRef.current, {
-            type: 'standard',
-            theme: 'outline',
-            shape: 'rectangular',
-            size: 'large',
-            text: 'continue_with',
-            width: 240,
-          });
-        }
-        // Only a real Google iframe counts: when the frame is missing or
-        // blocked, the custom button stays the accessible, clickable control.
-        // The frame can arrive after renderButton returns, so check again for
-        // a short while instead of trusting one synchronous read.
-        const markReadyIfFrame = () => {
-          if (cancelled || attempt !== generation) return;
-          if (googleButtonRef.current?.querySelector('iframe')) {
-            setGoogleButtonReady(true);
-            renderTimers.forEach(clearTimeout);
-          }
-        };
-        markReadyIfFrame();
-        [150, 400, 900, 1600].forEach((delay) => {
-          renderTimers.push(setTimeout(markReadyIfFrame, delay));
-        });
+        // button is drawn transparently over the custom one, so the click is
+        // Google's while every visible pixel stays under app control.
+        drawGoogleButton();
         setGoogleFailed(false);
       } catch {
         // Script blocked, offline, or API unreachable: keep the form usable
@@ -291,7 +301,7 @@ function AuthForm({ role, mode }) {
     return () => {
       cancelled = true;
       generation += 1;
-      renderTimers.forEach(clearTimeout);
+      googleRenderTimersRef.current.forEach(clearTimeout);
       googleFlowRef.current = null;
       // Close any prompt left open by this attempt; an abandoned form must
       // not leave Google's UI on screen.
@@ -302,6 +312,9 @@ function AuthForm({ role, mode }) {
       }
     };
     // authMode is a module constant (API vs demo) and never changes.
+    // drawGoogleButton only touches refs and state setters, so it is stable
+    // enough to sit outside this dependency list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role, googleFlowRestart]);
 
   // Keep the credential callback bound to the latest render's state.
@@ -337,9 +350,14 @@ function AuthForm({ role, mode }) {
   }
 
   // Pointer clicks land on Google's transparent button, which runs the normal
-  // popup flow. This handler covers keyboard activation and the cases where no
-  // Google button could be rendered: it falls back to prompt() (One Tap), with
-  // the same challenge, nonce and verifier, and the same credential callback.
+  // popup flow. A click that reaches this handler means Google's button did not
+  // get it: the frame is missing, blocked, or smaller than the layer.
+  //
+  // The old One Tap fallback (prompt()) is gone on purpose. Google is moving
+  // that prompt to FedCM, and a browser that turns FedCM off makes every call
+  // fail with "FedCM was disabled" or "Error retrieving a token". Google's own
+  // button does not need One Tap, so this handler explains the state instead
+  // of calling a prompt that cannot open.
   function handleGoogleClick() {
     if (pending || submittingRef.current) return;
     setFeedback(null);
@@ -355,36 +373,12 @@ function AuthForm({ role, mode }) {
       return;
     }
 
-    try {
-      google.accounts.id.prompt(handleGooglePromptMoment);
-    } catch {
-      setFeedback({ kind: 'error', key: 'auth.googleUnavailable' });
-      focusError({});
-      restartGoogleFlow();
-    }
-  }
-
-  // A prompt the browser or the user's Google settings blocked needs an
-  // explanation; a user who simply closes the prompt does not.
-  // FedCM removed the old "why was it not shown" calls, so the current status
-  // is read with isDisplayed(), isSkippedMoment() and isDismissedMoment().
-  // The old calls stay as a fallback for browsers without the new ones.
-  function handleGooglePromptMoment(notification) {
-    if (!notification) return;
-    if (notification.isDismissedMoment?.()) return;
-
-    let blocked;
-    if (typeof notification.isDisplayed === 'function') {
-      blocked =
-        !notification.isDisplayed() ||
-        notification.isSkippedMoment?.() === true;
-    } else {
-      blocked =
-        notification.isNotDisplayed?.() ||
-        notification.getSkippedReason?.() === 'issuing_failed';
-    }
-
-    if (blocked) setFeedback({ kind: 'error', key: 'auth.googlePromptBlocked' });
+    // The flow is alive but Google's button did not receive the click. Draw it
+    // again so the next click has a full-size frame, and say what happened.
+    // A new challenge is not needed, so initialize() is not called again.
+    drawGoogleButton();
+    setFeedback({ kind: 'error', key: 'auth.googlePromptBlocked' });
+    focusError({});
   }
 
   // Abandons the registration step: the ticket is discarded locally and the
