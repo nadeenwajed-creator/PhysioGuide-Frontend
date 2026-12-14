@@ -233,6 +233,10 @@ function AuthForm({ role, mode }) {
         google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
           nonce: challenge.nonce,
+          // FedCM is the browser API that replaces the cookie-based prompt.
+          // Opting in keeps prompt() and its status calls working when FedCM
+          // becomes mandatory in Chrome.
+          use_fedcm_for_prompt: true,
           callback: (response) => {
             if (!cancelled && attempt === generation) {
               credentialHandlerRef.current?.(response?.credential);
@@ -362,11 +366,24 @@ function AuthForm({ role, mode }) {
 
   // A prompt the browser or the user's Google settings blocked needs an
   // explanation; a user who simply closes the prompt does not.
+  // FedCM removed the old "why was it not shown" calls, so the current status
+  // is read with isDisplayed(), isSkippedMoment() and isDismissedMoment().
+  // The old calls stay as a fallback for browsers without the new ones.
   function handleGooglePromptMoment(notification) {
-    if (!notification || notification.isDismissedMoment?.()) return;
-    const blocked =
-      notification.isNotDisplayed?.() ||
-      notification.getSkippedReason?.() === 'issuing_failed';
+    if (!notification) return;
+    if (notification.isDismissedMoment?.()) return;
+
+    let blocked;
+    if (typeof notification.isDisplayed === 'function') {
+      blocked =
+        !notification.isDisplayed() ||
+        notification.isSkippedMoment?.() === true;
+    } else {
+      blocked =
+        notification.isNotDisplayed?.() ||
+        notification.getSkippedReason?.() === 'issuing_failed';
+    }
+
     if (blocked) setFeedback({ kind: 'error', key: 'auth.googlePromptBlocked' });
   }
 
