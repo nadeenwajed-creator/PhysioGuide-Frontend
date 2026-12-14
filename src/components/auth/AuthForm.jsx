@@ -158,8 +158,10 @@ function AuthForm({ role, mode }) {
   // challenge or ticket has been consumed.
   const [googleFlowRestart, setGoogleFlowRestart] = useState(0);
   const googleButtonRef = useRef(null);
-  // Pending checks for Google's button frame; cleared on every redraw.
+  // Pending checks for Google's button frame; cleared on every new wait.
   const googleRenderTimersRef = useRef([]);
+  // True only when the whole wait ended with no working Google frame.
+  const googleFrameDeadRef = useRef(false);
   const googleFlowRef = useRef(null);
   const credentialHandlerRef = useRef(null);
 
@@ -204,26 +206,63 @@ function AuthForm({ role, mode }) {
     };
   }, []);
 
-  // Only a real Google iframe counts as a working Google button. The frame can
-  // arrive after renderButton() returns, so a few delayed reads are taken
-  // instead of one synchronous one.
-  function scheduleGoogleFrameCheck() {
+  // Only a frame with a real size counts. Google's script sometimes inserts
+  // the frame at 0x0 when its own document fails to load; such a frame cannot
+  // receive a click, so it must not be treated as a working button.
+  function googleFrameReady() {
+    const frame = googleButtonRef.current?.querySelector('iframe');
+    if (!frame) return false;
+    // Google writes the real size into the frame's inline style. "0px" there
+    // means its own button document did not load, so the frame cannot work.
+    if (frame.style.width) return parseFloat(frame.style.width) >= 1;
+    const rect = frame.getBoundingClientRect();
+    return rect.width >= 1 && rect.height >= 1;
+  }
+
+  // The frame is loading: paint the app's own state on the visible button and
+  // drop an earlier "did not open" message, which is no longer true.
+  function onGoogleFrameReady() {
     googleRenderTimersRef.current.forEach(clearTimeout);
-    const check = () => {
-      if (googleButtonRef.current?.querySelector('iframe')) {
-        setGoogleButtonReady(true);
-        googleRenderTimersRef.current.forEach(clearTimeout);
-      }
-    };
-    check();
-    googleRenderTimersRef.current = [150, 400, 900, 1600].map((delay) =>
-      setTimeout(check, delay)
+    googleRenderTimersRef.current = [];
+    googleFrameDeadRef.current = false;
+    setGoogleButtonReady(true);
+    setFeedback((current) =>
+      current?.key === 'auth.googlePromptBlocked' ? null : current
     );
   }
 
-  // Draws Google's own button into the layer above the custom one. Calling it
-  // again is safe: the layer is cleared first and GIS keeps the configuration
-  // from the last initialize(), so no new challenge is needed.
+  // Waits for Google's frame and touches nothing in the page. Clearing the
+  // layer while the frame loads cancels that load, so a redraw here is not
+  // safe: read only, every 300 ms, for 20 seconds.
+  function waitForGoogleFrame() {
+    googleRenderTimersRef.current.forEach(clearTimeout);
+    googleRenderTimersRef.current = [];
+    googleFrameDeadRef.current = false;
+
+    if (googleFrameReady()) {
+      onGoogleFrameReady();
+      return;
+    }
+
+    const started = Date.now();
+    const tick = () => {
+      if (googleFrameReady()) {
+        onGoogleFrameReady();
+        return;
+      }
+      if (Date.now() - started >= 20000) {
+        googleFrameDeadRef.current = true;
+        googleRenderTimersRef.current = [];
+        return;
+      }
+      googleRenderTimersRef.current = [setTimeout(tick, 300)];
+    };
+    googleRenderTimersRef.current = [setTimeout(tick, 300)];
+  }
+
+  // Draws Google's own button into the layer above the custom one. It runs once
+  // per challenge: drawing again would throw away a frame that is still
+  // loading, which is what made the popup need several clicks.
   function drawGoogleButton() {
     const google = globalThis.google;
     const layer = googleButtonRef.current;
@@ -239,7 +278,7 @@ function AuthForm({ role, mode }) {
       width: 240,
     });
     setGoogleButtonReady(false);
-    scheduleGoogleFrameCheck();
+    waitForGoogleFrame();
     return true;
   }
 
@@ -360,7 +399,6 @@ function AuthForm({ role, mode }) {
   // of calling a prompt that cannot open.
   function handleGoogleClick() {
     if (pending || submittingRef.current) return;
-    setFeedback(null);
 
     const google = globalThis.google;
     const flow = googleFlowRef.current;
@@ -373,12 +411,20 @@ function AuthForm({ role, mode }) {
       return;
     }
 
-    // The flow is alive but Google's button did not receive the click. Draw it
-    // again so the next click has a full-size frame, and say what happened.
-    // A new challenge is not needed, so initialize() is not called again.
-    drawGoogleButton();
+    // The frame is still loading. Touching it now would cancel the load, so
+    // this click stays silent and the frame arrives on its own. A click that
+    // lands here while the frame is present only paints the right state.
+    if (!googleFrameDeadRef.current) {
+      if (googleFrameReady()) onGoogleFrameReady();
+      return;
+    }
+
+    // The whole wait passed with no usable frame. Try one fresh flow and tell
+    // the user what a browser can do about it.
+    googleFrameDeadRef.current = false;
     setFeedback({ kind: 'error', key: 'auth.googlePromptBlocked' });
     focusError({});
+    restartGoogleFlow();
   }
 
   // Abandons the registration step: the ticket is discarded locally and the
