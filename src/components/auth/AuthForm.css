@@ -226,7 +226,8 @@
    visible button underneath so keyboard focus stays visible. */
 .auth-form__google:focus-within .pg-google-button:not(:disabled) { outline: 2px solid var(--color-primary-light); outline-offset: 2px; }
 /* A request is running: let the custom button's disabled state be the truth. */
-.auth-form__google--busy .auth-form__google-hit { pointer-events: none; }
+.auth-form__google--busy .auth-form__google-hit,
+.auth-form__google--busy .auth-form__google-hit iframe { pointer-events: none; }
 
 /* The transparent layer receives the pointer, so hover and pressed states are
    driven from the wrapper and painted on the custom button underneath. */

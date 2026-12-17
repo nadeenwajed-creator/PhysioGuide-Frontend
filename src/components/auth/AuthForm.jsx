@@ -28,7 +28,9 @@ import {
 import {
   GOOGLE_CLIENT_ID,
   createFlowValues,
+  googleDiagnostic,
   isFlowResetError,
+  isGoogleFlowExpired,
   registerGoogleCenter,
   registerGooglePatient,
   requestChallenge,
@@ -36,6 +38,7 @@ import {
   waitForGis,
 } from '../../services/auth/googleAuth.js';
 import { cityFromAddress } from '../../services/api/backendContract.js';
+import { ServiceError } from '../../services/api/serviceError.js';
 
 import { normalizeAuthError } from '../../services/auth/authErrors.js';
 import { centerLocationService } from '../../services/auth/centerLocation.js';
@@ -104,6 +107,44 @@ const knownErrors = [
   'accountUnavailable',
 ];
 
+// Feedback keys that can be replaced once Google's button works again.
+const googleRecoveryKeys = new Set([
+  'auth.googlePromptBlocked',
+  'auth.googleUnavailable',
+  'auth.googleScriptFailed',
+  'auth.googleChallengeFailed',
+  'auth.googleInitFailed',
+  'auth.googleSessionExpired',
+]);
+
+// Backend challenge failures keep their own meaning instead of looking like a
+// Google script or browser failure.
+const challengeErrorKeys = {
+  rateLimited: 'auth.error.rateLimited',
+  network: 'auth.error.network',
+  timeout: 'auth.error.timeout',
+  unavailable: 'auth.error.unavailable',
+};
+
+function challengeErrorKey(code) {
+  return challengeErrorKeys[code] ?? 'auth.googleChallengeFailed';
+}
+
+function googleSetupErrorKey(setupError) {
+  if (!setupError) return 'auth.googleUnavailable';
+  if (setupError.category === 'script') return 'auth.googleScriptFailed';
+  if (setupError.category === 'init') return 'auth.googleInitFailed';
+  return challengeErrorKey(setupError.code);
+}
+
+// Safe diagnostic code: only short identifier-like values, never raw errors.
+function googleErrorCode(error) {
+  const candidate = error?.code ?? error?.name;
+  return typeof candidate === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(candidate)
+    ? candidate
+    : 'unknown';
+}
+
 // Sign-in and sign-up form, role-aware, with the Google flow.
 function AuthForm({ role, mode }) {
   // Provides translation and current language information from LanguageContext.
@@ -148,9 +189,10 @@ function AuthForm({ role, mode }) {
   // Google sign-in: a non-null value means the server issued a registration
   // ticket and the form is collecting the missing profile fields.
   const [googleRegistration, setGoogleRegistration] = useState(null);
-  // Whether the GIS flow is ready. The custom button explains the state when
-  // the script is blocked, the API is unreachable, or demo mode is active.
-  const [googleFailed, setGoogleFailed] = useState(false);
+  // Why the current Google setup failed: null, or { category, code }, where
+  // category is 'script', 'challenge' or 'init'. This keeps a blocked GIS
+  // script, a backend challenge failure and a render failure separate.
+  const [googleSetupError, setGoogleSetupError] = useState(null);
   // True once Google's own button is really in the DOM. That button is then
   // the accessible control, and the custom copy under it turns visual only.
   const [googleButtonReady, setGoogleButtonReady] = useState(false);
@@ -164,6 +206,9 @@ function AuthForm({ role, mode }) {
   const googleFrameDeadRef = useRef(false);
   const googleFlowRef = useRef(null);
   const credentialHandlerRef = useRef(null);
+  // True while a challenge/initialize/render attempt is still running.
+  // Extra clicks during this window must not cancel the setup or duplicate it.
+  const googlePreparingRef = useRef(false);
 
   // References the heading so keyboard and screen-reader users
   // can be moved to the beginning of the form.
@@ -220,25 +265,47 @@ function AuthForm({ role, mode }) {
   }
 
   // The frame is loading: paint the app's own state on the visible button and
-  // drop an earlier "did not open" message, which is no longer true.
+  // drop an earlier Google setup message, which is no longer true.
   function onGoogleFrameReady() {
     googleRenderTimersRef.current.forEach(clearTimeout);
     googleRenderTimersRef.current = [];
     googleFrameDeadRef.current = false;
+    const frame = googleButtonRef.current?.querySelector('iframe');
+    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    const wrapper = googleButtonRef.current?.parentElement ?? null;
+    // The custom button is about to leave the accessibility tree. Move focus
+    // to Google's own button first when it still holds focus, so aria-hidden
+    // never locks a focused control.
+    if (frame && active && active !== frame && wrapper?.contains(active)) {
+      try {
+        frame.focus();
+      } catch {
+        // Keep the focused control accessible if focus cannot move.
+      }
+      if (
+        typeof document !== 'undefined' &&
+        document.activeElement !== frame &&
+        document.activeElement &&
+        wrapper?.contains(document.activeElement)
+      ) {
+        document.activeElement.blur?.();
+      }
+    }
     setGoogleButtonReady(true);
     setFeedback((current) =>
-      current?.key === 'auth.googlePromptBlocked' ? null : current
+      current && googleRecoveryKeys.has(current.key) ? null : current
     );
   }
 
   // Waits for Google's frame and touches nothing in the page. Clearing the
   // layer while the frame loads cancels that load, so a redraw here is not
   // safe: read only, every 300 ms, for 20 seconds.
-  function waitForGoogleFrame() {
+  function waitForGoogleFrame(isCurrent = () => true) {
     googleRenderTimersRef.current.forEach(clearTimeout);
     googleRenderTimersRef.current = [];
     googleFrameDeadRef.current = false;
 
+    if (!isCurrent()) return;
     if (googleFrameReady()) {
       onGoogleFrameReady();
       return;
@@ -246,6 +313,7 @@ function AuthForm({ role, mode }) {
 
     const started = Date.now();
     const tick = () => {
+      if (!isCurrent()) return;
       if (googleFrameReady()) {
         onGoogleFrameReady();
         return;
@@ -253,6 +321,7 @@ function AuthForm({ role, mode }) {
       if (Date.now() - started >= 20000) {
         googleFrameDeadRef.current = true;
         googleRenderTimersRef.current = [];
+        googleDiagnostic('button_frame_unavailable', { stage: 'render' });
         return;
       }
       googleRenderTimersRef.current = [setTimeout(tick, 300)];
@@ -263,10 +332,16 @@ function AuthForm({ role, mode }) {
   // Draws Google's own button into the layer above the custom one. It runs once
   // per challenge: drawing again would throw away a frame that is still
   // loading, which is what made the popup need several clicks.
-  function drawGoogleButton() {
+  function drawGoogleButton(isCurrent = () => true) {
     const google = globalThis.google;
     const layer = googleButtonRef.current;
-    if (!google?.accounts?.id || !layer) return false;
+    if (
+      !layer ||
+      !isCurrent() ||
+      typeof google?.accounts?.id?.renderButton !== 'function'
+    ) {
+      return false;
+    }
 
     layer.innerHTML = '';
     google.accounts.id.renderButton(layer, {
@@ -278,7 +353,7 @@ function AuthForm({ role, mode }) {
       width: 240,
     });
     setGoogleButtonReady(false);
-    waitForGoogleFrame();
+    waitForGoogleFrame(isCurrent);
     return true;
   }
 
@@ -290,48 +365,99 @@ function AuthForm({ role, mode }) {
     if (role === 'admin' || authMode !== 'api') return undefined;
     let cancelled = false;
     let generation = 0;
+    const abortController = new AbortController();
+    const googleLayer = googleButtonRef.current;
 
     // Requests a Google challenge and prepares the attempt.
     async function startFlow() {
       const attempt = ++generation;
+      let stage = 'gis';
+      googlePreparingRef.current = true;
+      googleFlowRef.current = null;
+      googleRenderTimersRef.current.forEach(clearTimeout);
+      googleRenderTimersRef.current = [];
+      googleFrameDeadRef.current = false;
+      setGoogleSetupError(null);
+      setGoogleButtonReady(false);
+      if (googleLayer) googleLayer.innerHTML = '';
+
       try {
-        const flowValues = await createFlowValues();
-        const challenge = await requestChallenge(flowValues.binding);
+        // Wait for GIS first. A blocked script then never spends a server
+        // challenge, and the two failures stay distinguishable.
+        await waitForGis(12000, { signal: abortController.signal });
         if (cancelled || attempt !== generation) return;
-        googleFlowRef.current = {
+
+        stage = 'challenge';
+        const flowValues = await createFlowValues();
+        const challenge = await requestChallenge(flowValues.binding, {
+          signal: abortController.signal,
+        });
+        if (cancelled || attempt !== generation) return;
+
+        const expiresAt = Date.parse(challenge.expiresAt);
+        const flow = {
           verifier: flowValues.verifier,
           challengeId: challenge.challengeId,
+          expiresAt: Number.isFinite(expiresAt) ? expiresAt : null,
         };
+        googleFlowRef.current = flow;
 
-        await waitForGis();
-        if (cancelled || attempt !== generation) return;
-
+        stage = 'init';
         const google = globalThis.google;
+        if (
+          typeof google?.accounts?.id?.initialize !== 'function' ||
+          typeof google.accounts.id.renderButton !== 'function'
+        ) {
+          throw new ServiceError('googleInitFailed');
+        }
         // The nonce is bound here: Google's button and its callback read this
-        // configuration when the user signs in.
+        // configuration when the user signs in. initialize() is deliberately
+        // called only after waitForGis and a fresh challenge are ready.
         google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
+          ux_mode: 'popup',
+          auto_select: false,
           nonce: challenge.nonce,
           callback: (response) => {
-            if (!cancelled && attempt === generation) {
-              credentialHandlerRef.current?.(response?.credential);
+            if (cancelled || attempt !== generation) {
+              googleDiagnostic('stale_credential_ignored', { stage: 'callback' });
+              return;
             }
+            if (!response?.credential) {
+              googleDiagnostic('credential_missing', { stage: 'callback' });
+              setFeedback({ kind: 'error', key: 'auth.googleCredentialFailed' });
+              focusError({});
+              return;
+            }
+            credentialHandlerRef.current?.(response.credential, flow);
           },
         });
 
         // GIS only starts its popup from a button it renders itself. That
         // button is drawn transparently over the custom one, so the click is
         // Google's while every visible pixel stays under app control.
-        drawGoogleButton();
-        setGoogleFailed(false);
-      } catch {
-        // Script blocked, offline, or API unreachable: keep the form usable
-        // and show the disabled fallback instead of a dead button.
-        if (!cancelled && attempt === generation) {
-          googleFlowRef.current = null;
-          setGoogleButtonReady(false);
-          setGoogleFailed(true);
-        }
+        const isCurrent = () => !cancelled && attempt === generation;
+        if (!drawGoogleButton(isCurrent)) throw new ServiceError('googleInitFailed');
+        googlePreparingRef.current = false;
+        setGoogleSetupError(null);
+      } catch (error) {
+        if (cancelled || attempt !== generation) return;
+        googlePreparingRef.current = false;
+        googleFlowRef.current = null;
+        if (googleLayer) googleLayer.innerHTML = '';
+        setGoogleButtonReady(false);
+        if (error?.code === 'cancelled') return;
+
+        const category =
+          stage === 'gis' ? 'script' : stage === 'challenge' ? 'challenge' : 'init';
+        const setupError = { category, code: error?.code || null };
+        googleDiagnostic(`setup_failed_${category}`, {
+          stage,
+          code: googleErrorCode(error),
+          status: error?.status,
+        });
+        setGoogleSetupError(setupError);
+        setFeedback({ kind: 'error', key: googleSetupErrorKey(setupError) });
       }
     }
 
@@ -340,8 +466,13 @@ function AuthForm({ role, mode }) {
     return () => {
       cancelled = true;
       generation += 1;
+      abortController.abort();
+      googlePreparingRef.current = false;
       googleRenderTimersRef.current.forEach(clearTimeout);
+      googleRenderTimersRef.current = [];
+      googleFrameDeadRef.current = false;
       googleFlowRef.current = null;
+      if (googleLayer) googleLayer.innerHTML = '';
       // Close any prompt left open by this attempt; an abandoned form must
       // not leave Google's UI on screen.
       try {
@@ -400,14 +531,40 @@ function AuthForm({ role, mode }) {
   function handleGoogleClick() {
     if (pending || submittingRef.current) return;
 
-    const google = globalThis.google;
-    const flow = googleFlowRef.current;
-    if (authMode !== 'api' || googleFailed || !flow || !google?.accounts?.id) {
-      // Demo mode, blocked script, unreachable API or a consumed flow: say so
-      // and let the next click start over with a fresh challenge.
+    if (authMode !== 'api') {
       setFeedback({ kind: 'error', key: 'auth.googleUnavailable' });
       focusError({});
-      if (authMode === 'api') restartGoogleFlow();
+      return;
+    }
+
+    // Setup is still running: do not cancel the pending challenge/nonce or
+    // start a duplicate attempt from rapid clicks.
+    if (googlePreparingRef.current) return;
+
+    const google = globalThis.google;
+    const flow = googleFlowRef.current;
+    if (googleSetupError) {
+      setFeedback({
+        kind: 'error',
+        key: googleSetupErrorKey(googleSetupError),
+      });
+      focusError({});
+      restartGoogleFlow();
+      return;
+    }
+    if (!flow || !google?.accounts?.id) {
+      // A consumed flow or missing GIS API: explain it and start over with a
+      // fresh challenge.
+      setFeedback({ kind: 'error', key: 'auth.googleUnavailable' });
+      focusError({});
+      restartGoogleFlow();
+      return;
+    }
+    if (isGoogleFlowExpired(flow)) {
+      googleDiagnostic('flow_expired', { stage: 'click' });
+      setFeedback({ kind: 'error', key: 'auth.googleSessionExpired' });
+      focusError({});
+      restartGoogleFlow();
       return;
     }
 
@@ -422,6 +579,7 @@ function AuthForm({ role, mode }) {
     // The whole wait passed with no usable frame. Try one fresh flow and tell
     // the user what a browser can do about it.
     googleFrameDeadRef.current = false;
+    googleDiagnostic('button_frame_unavailable', { stage: 'click' });
     setFeedback({ kind: 'error', key: 'auth.googlePromptBlocked' });
     focusError({});
     restartGoogleFlow();
@@ -437,9 +595,30 @@ function AuthForm({ role, mode }) {
   }
 
   // Exchanges the Google ID token for a session, or opens the profile step.
-  async function handleGoogleCredential(idToken) {
-    const flow = googleFlowRef.current;
-    if (!idToken || !flow || submittingRef.current) return;
+  async function handleGoogleCredential(idToken, flowSnapshot) {
+    const currentFlow = googleFlowRef.current;
+    if (
+      !idToken ||
+      !flowSnapshot ||
+      currentFlow !== flowSnapshot ||
+      submittingRef.current
+    ) {
+      if (idToken && flowSnapshot && currentFlow !== flowSnapshot) {
+        googleDiagnostic('stale_credential_ignored', { stage: 'signin' });
+      }
+      return;
+    }
+
+    // Consume this browser flow immediately. The challenge and any credential
+    // are single-use, so a second callback cannot reuse this attempt.
+    googleFlowRef.current = null;
+    if (isGoogleFlowExpired(flowSnapshot)) {
+      googleDiagnostic('flow_expired', { stage: 'signin' });
+      setFeedback({ kind: 'error', key: 'auth.googleSessionExpired' });
+      focusError({});
+      restartGoogleFlow();
+      return;
+    }
 
     submittingRef.current = true;
     setPending(true);
@@ -448,15 +627,15 @@ function AuthForm({ role, mode }) {
     try {
       const body = await signInWithGoogle({
         idToken,
-        challengeId: flow.challengeId,
-        flowVerifier: flow.verifier,
+        challengeId: flowSnapshot.challengeId,
+        flowVerifier: flowSnapshot.verifier,
       });
       if (requestId !== requestRef.current) return;
 
       if (body?.requiresRegistration) {
         setGoogleRegistration({
           registrationTicket: body.registrationTicket,
-          flowVerifier: flow.verifier,
+          flowVerifier: flowSnapshot.verifier,
           email: body.email || '',
         });
         // The profile step replaces the form; start it at its heading.
@@ -470,7 +649,10 @@ function AuthForm({ role, mode }) {
     } catch (failure) {
       if (requestId !== requestRef.current) return;
       const code = reportGoogleError(failure);
-      if (isFlowResetError(code)) restartGoogleFlow();
+      googleDiagnostic('signin_failed', { stage: 'signin', code });
+      // The server challenge is single-use; always prepare a fresh challenge
+      // for the next attempt, even after an account/status refusal.
+      restartGoogleFlow();
     } finally {
       if (requestId === requestRef.current) {
         submittingRef.current = false;
@@ -556,7 +738,12 @@ function AuthForm({ role, mode }) {
     } catch (failure) {
       if (requestId !== requestRef.current) return;
       const code = reportGoogleError(failure);
-      if (isFlowResetError(code)) {
+      // The ticket is single-use and is consumed before account/DB checks.
+      // Close the profile step and start a fresh Google flow on those outcomes.
+      if (
+        isFlowResetError(code) ||
+        ['googleConflict', 'accountUnavailable', 'unavailable'].includes(code)
+      ) {
         setGoogleRegistration(null);
         restartGoogleFlow();
       }

@@ -165,6 +165,15 @@ export default function AssessmentResult({ result, answers, onRestart, t, headin
       <p>{t('done')}</p>
       <h1 id="pain-result-title" tabIndex={-1} ref={headingRef}>{t('suggested')}</h1>
     </section>
+    <section className="pain-result-service" aria-labelledby="pain-service-title">
+      <p className="pain-eyebrow">{t('suggestedService')}</p>
+      {serviceName === null
+        ? <p className="pain-caption" role="status">{t('serviceLoading')}</p>
+        : serviceName
+          ? <h2 id="pain-service-title">{serviceName}</h2>
+          : <p className="pain-caption">{t('serviceEmpty')}</p>}
+      <p className="pain-caption">{t('careHelp')}</p>
+    </section>
     <section className="pain-disclaimer" role="note" aria-labelledby="pain-disclaimer-title">
       <FontAwesomeIcon icon={faCircleInfo} aria-hidden="true" />
       <div className="pain-disclaimer-copy">
@@ -174,15 +183,6 @@ export default function AssessmentResult({ result, answers, onRestart, t, headin
       <Button icon={faRotateRight} onClick={() => setConfirm(true)}>
         {t('restart')}
       </Button>
-    </section>
-    <section className="pain-result-service" aria-labelledby="pain-service-title">
-      <p className="pain-eyebrow">{t('suggestedService')}</p>
-      {serviceName === null
-        ? <p className="pain-caption" role="status">{t('serviceLoading')}</p>
-        : serviceName
-          ? <h2 id="pain-service-title">{serviceName}</h2>
-          : <p className="pain-caption">{t('serviceEmpty')}</p>}
-      <p className="pain-caption">{t('careHelp')}</p>
     </section>
     <section className="pain-result-centers" aria-labelledby="pain-centers-title">
       <h2 id="pain-centers-title">{t('centers')} <Link
