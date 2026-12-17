@@ -7,7 +7,7 @@ export const durations = ['today', 'days_2_7', 'weeks_1_4', 'months_1_3', 'month
 export const descriptions = ['aching', 'stiffness', 'sharp', 'burning', 'tingling', 'movement', 'other'];
 export const histories = ['none', 'previous_injury', 'previous_surgery', 'recent_injury'];
 
-export const ASSESSMENT_DISCLAIMER = 'This assessment is for guidance only and does not provide a medical diagnosis or replace evaluation by a qualified healthcare professional.';
+export const ASSESSMENT_DISCLAIMER = 'This assessment is not a final check or a medical diagnosis. It is only general advice based on the answers you gave. A qualified physiotherapist or doctor must check your condition before any treatment. If your symptoms are severe or get worse, seek medical care right away.';
 
 const areaToApi = {
   neck: 'Neck',

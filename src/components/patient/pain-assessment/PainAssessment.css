@@ -775,6 +775,24 @@
   margin-block-start: 10px;
 }
 
+.pain-result-service {
+  padding: 20px 22px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 14%, var(--color-surface));
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.pain-result-service h2 {
+  color: var(--color-primary-dark);
+  margin-block-start: 8px;
+}
+
+.pain-result-specialty {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin-block-start: 6px;
+}
+
 .pain-result-centers > h2 {
   margin-block-end: 14px;
 }
@@ -822,9 +840,10 @@
 
 .pain-disclaimer {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 16px;
-  padding: 16px;
+  padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--color-surface));
   border-radius: 12px;
   background: var(--color-bg-soft);
 }
@@ -833,13 +852,26 @@
   font-size: 26px;
   color: var(--color-primary);
   flex-shrink: 0;
+  margin-block-start: 2px;
+}
+
+.pain-disclaimer-copy {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.pain-disclaimer-copy strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  margin-block-end: 4px;
 }
 
 .pain-disclaimer p {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-secondary);
   line-height: 1.7;
-  flex: 1;
 }
 
 .pain-disclaimer .pg-button {
