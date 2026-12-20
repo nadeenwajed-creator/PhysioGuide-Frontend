@@ -1,6 +1,6 @@
 // Login and sign-up for every role: validation, demo/API auth, Google challenge sign-in and admin copy.
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -11,8 +11,8 @@ import {
 import Button from '../shared/Button/Button.jsx';
 import Modal from '../shared/Modal/Modal.jsx';
 import FormField from '../shared/FormField/FormField.jsx';
-import GoogleSignInButton from './GoogleSignInButton.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
+import ThemeContext from '../../context/ThemeContext.jsx';
 
 import {
   loginPatient,
@@ -107,16 +107,6 @@ const knownErrors = [
   'accountUnavailable',
 ];
 
-// Feedback keys that can be replaced once Google's button works again.
-const googleRecoveryKeys = new Set([
-  'auth.googlePromptBlocked',
-  'auth.googleUnavailable',
-  'auth.googleScriptFailed',
-  'auth.googleChallengeFailed',
-  'auth.googleInitFailed',
-  'auth.googleSessionExpired',
-]);
-
 // Backend challenge failures keep their own meaning instead of looking like a
 // Google script or browser failure.
 const challengeErrorKeys = {
@@ -149,6 +139,9 @@ function googleErrorCode(error) {
 function AuthForm({ role, mode }) {
   // Provides translation and current language information from LanguageContext.
   const { t, language } = useLanguage();
+
+  // Follows the app theme so Google's own button matches dark mode.
+  const { theme = 'light' } = useContext(ThemeContext) ?? {};
 
   // Allows navigation to another route after successful authentication.
   const navigate = useNavigate();
@@ -189,26 +182,12 @@ function AuthForm({ role, mode }) {
   // Google sign-in: a non-null value means the server issued a registration
   // ticket and the form is collecting the missing profile fields.
   const [googleRegistration, setGoogleRegistration] = useState(null);
-  // Why the current Google setup failed: null, or { category, code }, where
-  // category is 'script', 'challenge' or 'init'. This keeps a blocked GIS
-  // script, a backend challenge failure and a render failure separate.
-  const [googleSetupError, setGoogleSetupError] = useState(null);
-  // True once Google's own button is really in the DOM. That button is then
-  // the accessible control, and the custom copy under it turns visual only.
-  const [googleButtonReady, setGoogleButtonReady] = useState(false);
   // Bumped to restart the flow with a fresh challenge after a single-use
   // challenge or ticket has been consumed.
   const [googleFlowRestart, setGoogleFlowRestart] = useState(0);
   const googleButtonRef = useRef(null);
-  // Pending checks for Google's button frame; cleared on every new wait.
-  const googleRenderTimersRef = useRef([]);
-  // True only when the whole wait ended with no working Google frame.
-  const googleFrameDeadRef = useRef(false);
   const googleFlowRef = useRef(null);
   const credentialHandlerRef = useRef(null);
-  // True while a challenge/initialize/render attempt is still running.
-  // Extra clicks during this window must not cancel the setup or duplicate it.
-  const googlePreparingRef = useRef(false);
 
   // References the heading so keyboard and screen-reader users
   // can be moved to the beginning of the form.
@@ -246,93 +225,12 @@ function AuthForm({ role, mode }) {
 
       // Cancel an outstanding address lookup if one exists.
       lookupRef.current?.abort();
-
-      googleRenderTimersRef.current.forEach(clearTimeout);
     };
   }, []);
 
-  // Only a frame with a real size counts. Google's script sometimes inserts
-  // the frame at 0x0 when its own document fails to load; such a frame cannot
-  // receive a click, so it must not be treated as a working button.
-  function googleFrameReady() {
-    const frame = googleButtonRef.current?.querySelector('iframe');
-    if (!frame) return false;
-    // Google writes the real size into the frame's inline style. "0px" there
-    // means its own button document did not load, so the frame cannot work.
-    if (frame.style.width) return parseFloat(frame.style.width) >= 1;
-    const rect = frame.getBoundingClientRect();
-    return rect.width >= 1 && rect.height >= 1;
-  }
-
-  // The frame is loading: paint the app's own state on the visible button and
-  // drop an earlier Google setup message, which is no longer true.
-  function onGoogleFrameReady() {
-    googleRenderTimersRef.current.forEach(clearTimeout);
-    googleRenderTimersRef.current = [];
-    googleFrameDeadRef.current = false;
-    const frame = googleButtonRef.current?.querySelector('iframe');
-    const active = typeof document !== 'undefined' ? document.activeElement : null;
-    const wrapper = googleButtonRef.current?.parentElement ?? null;
-    // The custom button is about to leave the accessibility tree. Move focus
-    // to Google's own button first when it still holds focus, so aria-hidden
-    // never locks a focused control.
-    if (frame && active && active !== frame && wrapper?.contains(active)) {
-      try {
-        frame.focus();
-      } catch {
-        // Keep the focused control accessible if focus cannot move.
-      }
-      if (
-        typeof document !== 'undefined' &&
-        document.activeElement !== frame &&
-        document.activeElement &&
-        wrapper?.contains(document.activeElement)
-      ) {
-        document.activeElement.blur?.();
-      }
-    }
-    setGoogleButtonReady(true);
-    setFeedback((current) =>
-      current && googleRecoveryKeys.has(current.key) ? null : current
-    );
-  }
-
-  // Waits for Google's frame and touches nothing in the page. Clearing the
-  // layer while the frame loads cancels that load, so a redraw here is not
-  // safe: read only, every 300 ms, for 20 seconds.
-  function waitForGoogleFrame(isCurrent = () => true) {
-    googleRenderTimersRef.current.forEach(clearTimeout);
-    googleRenderTimersRef.current = [];
-    googleFrameDeadRef.current = false;
-
-    if (!isCurrent()) return;
-    if (googleFrameReady()) {
-      onGoogleFrameReady();
-      return;
-    }
-
-    const started = Date.now();
-    const tick = () => {
-      if (!isCurrent()) return;
-      if (googleFrameReady()) {
-        onGoogleFrameReady();
-        return;
-      }
-      if (Date.now() - started >= 20000) {
-        googleFrameDeadRef.current = true;
-        googleRenderTimersRef.current = [];
-        googleDiagnostic('button_frame_unavailable', { stage: 'render' });
-        return;
-      }
-      googleRenderTimersRef.current = [setTimeout(tick, 300)];
-    };
-    googleRenderTimersRef.current = [setTimeout(tick, 300)];
-  }
-
-  // Draws Google's own button into the layer above the custom one. It runs once
-  // per challenge: drawing again would throw away a frame that is still
-  // loading, which is what made the popup need several clicks.
-  function drawGoogleButton(isCurrent = () => true) {
+  // Draws Google's own button. It runs once per challenge or theme: drawing
+  // again would throw away a frame that is still loading.
+  const drawGoogleButton = useCallback((isCurrent = () => true) => {
     const google = globalThis.google;
     const layer = googleButtonRef.current;
     if (
@@ -346,16 +244,14 @@ function AuthForm({ role, mode }) {
     layer.innerHTML = '';
     google.accounts.id.renderButton(layer, {
       type: 'standard',
-      theme: 'outline',
+      theme: theme === 'dark' ? 'filled_black' : 'outline',
       shape: 'rectangular',
       size: 'large',
       text: 'continue_with',
       width: 240,
     });
-    setGoogleButtonReady(false);
-    waitForGoogleFrame(isCurrent);
     return true;
-  }
+  }, [theme]);
 
   // --- Google Identity Services flow ----------------------------------------
   // One flow = one server challenge. The verifier stays in the browser; only
@@ -372,13 +268,7 @@ function AuthForm({ role, mode }) {
     async function startFlow() {
       const attempt = ++generation;
       let stage = 'gis';
-      googlePreparingRef.current = true;
       googleFlowRef.current = null;
-      googleRenderTimersRef.current.forEach(clearTimeout);
-      googleRenderTimersRef.current = [];
-      googleFrameDeadRef.current = false;
-      setGoogleSetupError(null);
-      setGoogleButtonReady(false);
       if (googleLayer) googleLayer.innerHTML = '';
 
       try {
@@ -433,19 +323,14 @@ function AuthForm({ role, mode }) {
           },
         });
 
-        // GIS only starts its popup from a button it renders itself. That
-        // button is drawn transparently over the custom one, so the click is
-        // Google's while every visible pixel stays under app control.
+        // GIS only starts its popup from a button it renders itself, so the
+        // original Google button is shown directly.
         const isCurrent = () => !cancelled && attempt === generation;
         if (!drawGoogleButton(isCurrent)) throw new ServiceError('googleInitFailed');
-        googlePreparingRef.current = false;
-        setGoogleSetupError(null);
       } catch (error) {
         if (cancelled || attempt !== generation) return;
-        googlePreparingRef.current = false;
         googleFlowRef.current = null;
         if (googleLayer) googleLayer.innerHTML = '';
-        setGoogleButtonReady(false);
         if (error?.code === 'cancelled') return;
 
         const category =
@@ -456,7 +341,6 @@ function AuthForm({ role, mode }) {
           code: googleErrorCode(error),
           status: error?.status,
         });
-        setGoogleSetupError(setupError);
         setFeedback({ kind: 'error', key: googleSetupErrorKey(setupError) });
       }
     }
@@ -467,10 +351,6 @@ function AuthForm({ role, mode }) {
       cancelled = true;
       generation += 1;
       abortController.abort();
-      googlePreparingRef.current = false;
-      googleRenderTimersRef.current.forEach(clearTimeout);
-      googleRenderTimersRef.current = [];
-      googleFrameDeadRef.current = false;
       googleFlowRef.current = null;
       if (googleLayer) googleLayer.innerHTML = '';
       // Close any prompt left open by this attempt; an abandoned form must
@@ -482,10 +362,8 @@ function AuthForm({ role, mode }) {
       }
     };
     // authMode is a module constant (API vs demo) and never changes.
-    // drawGoogleButton only touches refs and state setters, so it is stable
-    // enough to sit outside this dependency list.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role, googleFlowRestart]);
+    // A theme change redraws Google's button with its dark colours.
+  }, [role, googleFlowRestart, theme, drawGoogleButton]);
 
   // Keep the credential callback bound to the latest render's state.
   useEffect(() => {
@@ -517,72 +395,6 @@ function AuthForm({ role, mode }) {
   // click restarts the flow so the next one starts from a fresh challenge.
   function restartGoogleFlow() {
     setGoogleFlowRestart((value) => value + 1);
-  }
-
-  // Pointer clicks land on Google's transparent button, which runs the normal
-  // popup flow. A click that reaches this handler means Google's button did not
-  // get it: the frame is missing, blocked, or smaller than the layer.
-  //
-  // The old One Tap fallback (prompt()) is gone on purpose. Google is moving
-  // that prompt to FedCM, and a browser that turns FedCM off makes every call
-  // fail with "FedCM was disabled" or "Error retrieving a token". Google's own
-  // button does not need One Tap, so this handler explains the state instead
-  // of calling a prompt that cannot open.
-  function handleGoogleClick() {
-    if (pending || submittingRef.current) return;
-
-    if (authMode !== 'api') {
-      setFeedback({ kind: 'error', key: 'auth.googleUnavailable' });
-      focusError({});
-      return;
-    }
-
-    // Setup is still running: do not cancel the pending challenge/nonce or
-    // start a duplicate attempt from rapid clicks.
-    if (googlePreparingRef.current) return;
-
-    const google = globalThis.google;
-    const flow = googleFlowRef.current;
-    if (googleSetupError) {
-      setFeedback({
-        kind: 'error',
-        key: googleSetupErrorKey(googleSetupError),
-      });
-      focusError({});
-      restartGoogleFlow();
-      return;
-    }
-    if (!flow || !google?.accounts?.id) {
-      // A consumed flow or missing GIS API: explain it and start over with a
-      // fresh challenge.
-      setFeedback({ kind: 'error', key: 'auth.googleUnavailable' });
-      focusError({});
-      restartGoogleFlow();
-      return;
-    }
-    if (isGoogleFlowExpired(flow)) {
-      googleDiagnostic('flow_expired', { stage: 'click' });
-      setFeedback({ kind: 'error', key: 'auth.googleSessionExpired' });
-      focusError({});
-      restartGoogleFlow();
-      return;
-    }
-
-    // The frame is still loading. Touching it now would cancel the load, so
-    // this click stays silent and the frame arrives on its own. A click that
-    // lands here while the frame is present only paints the right state.
-    if (!googleFrameDeadRef.current) {
-      if (googleFrameReady()) onGoogleFrameReady();
-      return;
-    }
-
-    // The whole wait passed with no usable frame. Try one fresh flow and tell
-    // the user what a browser can do about it.
-    googleFrameDeadRef.current = false;
-    googleDiagnostic('button_frame_unavailable', { stage: 'click' });
-    setFeedback({ kind: 'error', key: 'auth.googlePromptBlocked' });
-    focusError({});
-    restartGoogleFlow();
   }
 
   // Abandons the registration step: the ticket is discarded locally and the
@@ -1272,31 +1084,13 @@ function AuthForm({ role, mode }) {
             <p className="auth-form__divider">{t("auth.continueWith")}</p>
 
             <div className="auth-form__social-buttons">
-              {/* The custom button is the only visible control. Google's own
-                  button is layered transparently above it, because GIS has no
-                  API for starting its popup flow from another element. */}
+              {/* Google's own rendered button, shown directly. */}
               <div
+                ref={googleButtonRef}
                 className={`auth-form__google${
                   pending ? ' auth-form__google--busy' : ''
                 }`}
-              >
-                <GoogleSignInButton
-                  onClick={handleGoogleClick}
-                  ariaHidden={authMode === "api" && googleButtonReady}
-                  loading={pending}
-                />
-                {/* Not aria-hidden: this layer holds Google's own focusable
-                    button, so it must stay in the accessibility tree.
-                    A click inside Google's iframe never reaches this element,
-                    so a click here means Google's button did not get it (it is
-                    missing, blocked, or smaller than the layer). Start the
-                    flow ourselves in that case instead of ignoring the click. */}
-                <div
-                  ref={googleButtonRef}
-                  className="auth-form__google-hit"
-                  onClick={handleGoogleClick}
-                />
-              </div>
+              />
             </div>
           </div>
 
