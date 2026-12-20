@@ -158,7 +158,7 @@ function AdminDashboard() {
       </header>
 
       <QueryState state={state}>
-        <div className="admin-dashboard__metrics">
+        {/* <div className="admin-dashboard__metrics">
           <MetricCard
             icon={faHospital}
             label={t("admin.dashboard.activeCenters")}
@@ -184,7 +184,7 @@ function AdminDashboard() {
             chart={<MiniBarChart values={data?.metrics?.therapists?.series} />}
           />
         </div>
-        <p className="admin-dashboard__note">{changeHint}</p>
+        <p className="admin-dashboard__note">{changeHint}</p> */}
 
         <div className="admin-dashboard__grid">
           <Panel
