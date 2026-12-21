@@ -38,11 +38,14 @@ function MetricCard({ icon, label, value, change, changeHint, chart }) {
           <div className="admin-metric-card__value-row">
             <strong className="admin-metric-card__value">{value}</strong>
             {hasChange && (
-              <span className={`admin-metric-card__badge${modifier}`} title={changeHint}>
-                {direction !== 'flat' && (
+              <span
+                // className={`admin-metric-card__badge${modifier}`}
+                title={changeHint}
+              >
+                {/*{direction !== 'flat' && (
                   <FontAwesomeIcon icon={direction === 'down' ? faArrowDown : faArrowUp} />
                 )}
-                {`${Number(change) > 0 ? '+' : ''}${change}%`}
+                 {`${Number(change) > 0 ? '+' : ''}${change}%`} */}
               </span>
             )}
           </div>
@@ -51,7 +54,7 @@ function MetricCard({ icon, label, value, change, changeHint, chart }) {
           <FontAwesomeIcon icon={icon} />
         </span>
       </div>
-      {chart && <div className="admin-metric-card__chart">{chart}</div>}
+      {/* {chart && <div className="admin-metric-card__chart">{chart}</div>} */}
     </div>
   );
 }
@@ -158,7 +161,7 @@ function AdminDashboard() {
       </header>
 
       <QueryState state={state}>
-        {/* <div className="admin-dashboard__metrics">
+         <div className="admin-dashboard__metrics">
           <MetricCard
             icon={faHospital}
             label={t("admin.dashboard.activeCenters")}
@@ -184,7 +187,7 @@ function AdminDashboard() {
             chart={<MiniBarChart values={data?.metrics?.therapists?.series} />}
           />
         </div>
-        <p className="admin-dashboard__note">{changeHint}</p> */}
+        <p className="admin-dashboard__note">{changeHint}</p> 
 
         <div className="admin-dashboard__grid">
           <Panel
